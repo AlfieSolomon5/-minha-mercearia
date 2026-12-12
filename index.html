@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha Mercearia</title>
+<style>
+:root {
+  --green:#315b45;
+  --sage:#dce8dc;
+  --cream:#f7f5ed;
+  --sand:#e9e2d2;
+  --dark:#26372c;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--cream);
+  color:var(--dark);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+header {
+  background:var(--green);
+  color:white;
+  padding:28px 20px;
+  border-radius:0 0 25px 25px;
+}
+header small {opacity:.8}
+header h1 {margin:8px 0;font-size:27px}
+main {max-width:650px;margin:auto;padding:20px}
+nav {
+  display:flex;gap:8px;overflow:auto;
+  margin-bottom:22px;
+}
+nav button {
+  border:0;border-radius:20px;padding:11px 16px;
+  background:var(--sand);color:var(--dark);
+  white-space:nowrap;font-weight:600;
+}
+nav button.active {background:var(--green);color:white}
+.card {
+  background:white;border-radius:18px;padding:18px;
+  margin-bottom:16px;box-shadow:0 3px 14px #26372c0b;
+}
+h2 {font-size:19px;margin:0 0 15px}
+.stats {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat {background:var(--sage);padding:16px;border-radius:15px}
+.stat strong {display:block;font-size:25px;color:var(--green)}
+input {
+  width:100%;padding:14px;border:1px solid var(--sand);
+  border-radius:12px;font-size:16px;margin:6px 0 10px;
+  background:#fff;
+}
+.primary {
+  background:var(--green);color:white;border:0;
+  border-radius:12px;padding:14px;width:100%;
+  font-size:16px;font-weight:600;
+}
+.item {
+  display:flex;align-items:center;gap:10px;
+  padding:13px 0;border-bottom:1px solid var(--sand);
+}
+.item:last-child {border:0}
+.item span {flex:1}
+.item small {display:block;color:#777;margin-top:3px}
+.item button {
+  border:0;background:var(--sage);color:var(--green);
+  padding:8px 11px;border-radius:9px;
+}
+.done span {text-decoration:line-through;color:#999}
+.empty {color:#888;text-align:center;padding:20px}
+footer {text-align:center;color:#888;padding:20px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <small>A NOSSA CASA · GESTÃO FAMILIAR</small>
+  <h1>🌿 Minha Mercearia</h1>
+  <div>Uma casa organizada começa aqui.</div>
+</header>
+
+<main>
+  <nav>
+    <button class="active" onclick="show('inicio',this)">Início</button>
+    <button onclick="show('compras',this)">Compras</button>
+    <button onclick="show('stock',this)">Stock</button>
+  </nav>
+
+  <section id="inicio">
+    <div class="card">
+      <h2>Bem-vindo à nossa mercearia</h2>
+      <p>Organiza as compras e acompanha os produtos de casa.</p>
+      <div class="stats">
+        <div class="stat"><strong id="totalCompras">0</strong>Por comprar</div>
+        <div class="stat"><strong id="totalStock">0</strong>Produtos em stock</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>🌱 A nossa organização</h2>
+      <p>Adiciona produtos, acompanha o stock e prepara a próxima ida às compras.</p>
+    </div>
+  </section>
+
+  <section id="compras" hidden>
+    <div class="card">
+      <h2>🛒 Lista de compras</h2>
+      <input id="produtoCompra" placeholder="Nome do produto">
+      <button class="primary" onclick="addCompra()">Adicionar à lista</button>
+      <div id="listaCompras"></div>
+    </div>
+  </section>
+
+  <section id="stock" hidden>
+    <div class="card">
+      <h2>🏡 Produtos em stock</h2>
+      <input id="produtoStock" placeholder="Nome do produto">
+      <input id="quantidadeStock" type="number" min="1" placeholder="Quantidade">
+      <button class="primary" onclick="addStock()">Adicionar ao stock</button>
+      <div id="listaStock"></div>
+    </div>
+  </section>
+</main>
+
+<footer>Minha Mercearia · Feita para a família 🌿</footer>
+
+<script>
+let compras = JSON.parse(localStorage.getItem('compras') || '[]');
+let stock = JSON.parse(localStorage.getItem('stock') || '[]');
+
+function guardar() {
+  localStorage.setItem('compras',JSON.stringify(compras));
+  localStorage.setItem('stock',JSON.stringify(stock));
+  render();
+}
+
+function show(id,button) {
+  document.querySelectorAll('main section').forEach(s=>s.hidden=true);
+  document.getElementById(id).hidden=false;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  button.classList.add('active');
+}
+
+function addCompra() {
+  const campo=document.getElementById('produtoCompra');
+  if(!campo.value.trim()) return;
+  compras.push({nome:campo.value.trim(),feito:false});
+  campo.value='';
+  guardar();
+}
+
+function addStock() {
+  const nome=document.getElementById('produtoStock');
+  const quantidade=document.getElementById('quantidadeStock');
+  if(!nome.value.trim() || Number(quantidade.value)<=0) return;
+  stock.push({nome:nome.value.trim(),quantidade:Number(quantidade.value)});
+  nome.value='';
+  quantidade.value='';
+  guardar();
+}
+
+function render() {
+  document.getElementById('totalCompras').textContent=
+    compras.filter(p=>!p.feito).length;
+  document.getElementById('totalStock').textContent=stock.length;
+
+  const lista=document.getElementById('listaCompras');
+  lista.innerHTML='';
+  if(!compras.length) lista.innerHTML='<p class="empty">A lista ainda está vazia.</p>';
+  compras.forEach((p,i)=>{
+    const div=document.createElement('div');
+    div.className='item'+(p.feito?' done':'');
+    const check=document.createElement('input');
+    check.type='checkbox';check.checked=p.feito;
+    check.style.width='20px';check.style.margin='0';
+    check.onchange=()=>{compras[i].feito=check.checked;guardar()};
+    const nome=document.createElement('span');nome.textContent=p.nome;
+    const apagar=document.createElement('button');
+    apagar.textContent='Apagar';
+    apagar.onclick=()=>{compras.splice(i,1);guardar()};
+    div.append(check,nome,apagar);lista.append(div);
+  });
+
+  const produtos=document.getElementById('listaStock');
+  produtos.innerHTML='';
+  if(!stock.length) produtos.innerHTML='<p class="empty">Ainda não há produtos registados.</p>';
+  stock.forEach((p,i)=>{
+    const div=document.createElement('div');
+    div.className='item';
+    const nome=document.createElement('span');
+    nome.textContent=p.nome;
+    const qtd=document.createElement('small');
+    qtd.textContent='Quantidade: '+p.quantidade;
+    nome.append(qtd);
+    const apagar=document.createElement('button');
+    apagar.textContent='Apagar';
+    apagar.onclick=()=>{stock.splice(i,1);guardar()};
+    div.append(nome,apagar);produtos.append(div);
+  });
+}
+render();
+</script>
+</body>
+</html>
