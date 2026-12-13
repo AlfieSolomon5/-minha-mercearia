@@ -832,3 +832,71 @@ select:focus {
     font-size: 13px;
   }
 }
+/* CORREÇÃO DE MARGENS E CONTEÚDO EM TELEMÓVEIS */
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.editorial-panel,
+#movementList,
+#stockList,
+#shoppingList,
+#expenseList {
+  min-width: 0;
+  max-width: 100%;
+}
+
+#movementList .item,
+#stockList .item,
+#shoppingList .item,
+#expenseList .item {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+#movementList .item > div,
+#stockList .item > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#movementList small,
+#stockList small {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.stock-actions {
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .editorial-panel {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  #movementList .item,
+  #stockList .item {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  #movementList .item > div:first-child,
+  #stockList .item > div:first-child {
+    width: 100%;
+  }
+
+  #movementList *,
+  #stockList * {
+    max-width: 100%;
+  }
+}
