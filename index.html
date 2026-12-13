@@ -14,8 +14,8 @@ header h1{margin:0;font-size:27px}
 header p{margin:7px 0 0;color:#e5eadf}
 main{max-width:700px;margin:22px auto;padding:0 15px}
 nav{display:flex;gap:10px;margin-bottom:20px}
-nav button{flex:1;background:#e4e8dc;color:#315744}
 button{border:0;border-radius:10px;padding:13px 16px;background:#315744;color:white;font-size:16px;cursor:pointer}
+nav button{flex:1;background:#e4e8dc;color:#315744}
 nav button.active{background:#315744;color:white}
 .panel{background:white;border-radius:15px;padding:20px;margin-bottom:18px;box-shadow:0 2px 10px #0000000c}
 h2{margin-top:0;font-size:21px}
@@ -26,6 +26,8 @@ input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #d5d9cf;
 .item small{display:block;color:#788477;margin-top:4px}
 .delete{background:#a64e43;padding:9px 12px;font-size:14px}
 .empty{color:#879084;text-align:center;padding:18px}
+.alerts{padding:12px;border-radius:9px;margin-bottom:12px;background:#f5eee0;color:#815b24}
+.alerts.expired{background:#f8e5e2;color:#963e34}
 #status{font-size:14px;text-align:center;color:#657263;margin:12px}
 </style>
 </head>
@@ -57,7 +59,10 @@ input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #d5d9cf;
 <option>Frigorífico</option>
 <option>Congelador</option>
 </select>
+<label for="expiryDate">Data de validade (opcional)</label>
+<input id="expiryDate" type="date">
 <button class="add" onclick="addStock()">Adicionar ao stock</button>
+<div id="expiryAlerts"></div>
 <div id="stockList"></div>
 </section>
 <p id="status">A ligar à mercearia...</p>
@@ -112,17 +117,51 @@ async function deleteShopping(id){
  await loadShopping();setStatus('Produto apagado.');
 }
 
+function expiryInfo(date){
+ if(!date)return 'Sem data de validade';
+ const today=new Date();
+ today.setHours(0,0,0,0);
+ const expiry=new Date(date+'T00:00:00');
+ const days=Math.round((expiry-today)/86400000);
+ if(days<0)return 'EXPIRADO há '+Math.abs(days)+' dia(s)';
+ if(days===0)return 'EXPIRA HOJE';
+ if(days<=7)return 'Expira dentro de '+days+' dia(s)';
+ return 'Validade: '+expiry.toLocaleDateString('pt-PT');
+}
+
 async function loadStock(){
  const {data,error}=await db.from('stock_items').select('*').order('created_at',{ascending:false});
  if(error){setStatus('Erro ao carregar stock: '+error.message);return;}
  const list=document.getElementById('stockList');
- list.replaceChildren();
+ const alerts=document.getElementById('expiryAlerts');
+ list.replaceChildren();alerts.replaceChildren();
  if(!data.length){list.innerHTML='<p class="empty">Ainda não há produtos no stock.</p>';return;}
+
+ const expired=data.filter(x=>x.expiry_date && x.expiry_date<new Date().toLocaleDateString('en-CA'));
+ const soon=data.filter(x=>{
+  if(!x.expiry_date)return false;
+  const today=new Date();today.setHours(0,0,0,0);
+  const days=(new Date(x.expiry_date+'T00:00:00')-today)/86400000;
+  return days>=0 && days<=7;
+ });
+
+ if(expired.length){
+  const box=document.createElement('div');box.className='alerts expired';
+  box.textContent='⚠️ '+expired.length+' produto(s) expirado(s)!';
+  alerts.append(box);
+ }
+ if(soon.length){
+  const box=document.createElement('div');box.className='alerts';
+  box.textContent='⏰ '+soon.length+' produto(s) a expirar nos próximos 7 dias.';
+  alerts.append(box);
+ }
+
  data.forEach(item=>{
   const row=document.createElement('div');row.className='item';
   const info=document.createElement('div');
   info.textContent=item.name+' — '+item.quantity+' '+(item.unit||'unidade');
-  const small=document.createElement('small');small.textContent=item.location||'Despensa';
+  const small=document.createElement('small');
+  small.textContent=(item.location||'Despensa')+' · '+expiryInfo(item.expiry_date);
   info.append(small);
   const del=document.createElement('button');del.className='delete';del.textContent='Apagar';
   del.onclick=()=>deleteStock(item.id);
@@ -134,11 +173,13 @@ async function addStock(){
  const name=document.getElementById('stockName').value.trim();
  const quantity=Number(document.getElementById('stockQty').value);
  const location=document.getElementById('stockLocation').value;
+ const expiry_date=document.getElementById('expiryDate').value||null;
  if(!name||!quantity||quantity<=0){alert('Indica o produto e uma quantidade válida.');return;}
- const {error}=await db.from('stock_items').insert({name,quantity,unit:'unidade',location});
+ const {error}=await db.from('stock_items').insert({name,quantity,unit:'unidade',location,expiry_date});
  if(error){setStatus('Erro: '+error.message);return;}
  document.getElementById('stockName').value='';
  document.getElementById('stockQty').value='1';
+ document.getElementById('expiryDate').value='';
  await loadStock();setStatus('Produto adicionado ao stock.');
 }
 
