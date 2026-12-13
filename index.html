@@ -30,6 +30,7 @@ input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #d5d9cf;
 .empty{color:#879084;text-align:center;padding:18px}
 .alerts{padding:12px;border-radius:9px;margin-bottom:12px;background:#f5eee0;color:#815b24}
 .alerts.expired{background:#f8e5e2;color:#963e34}
+.alerts.low{background:#f8e5e2;color:#963e34}
 .total{background:#e8eee4;padding:16px;border-radius:12px;margin-bottom:15px}
 .total strong{font-size:23px;display:block;margin-top:5px}
 #status{font-size:14px;text-align:center;color:#657263;margin:12px}
@@ -45,6 +46,7 @@ input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #d5d9cf;
 .bar{height:100%;background:#66866d;border-radius:20px}
 .movement-in{color:#36734c;font-weight:bold}
 .movement-out{color:#a64e43;font-weight:bold}
+.low-stock{color:#a64e43;font-weight:bold}
 @media(max-width:380px){
  nav{gap:5px}
  nav button{padding:10px 7px;font-size:12px}
@@ -76,6 +78,7 @@ input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #d5d9cf;
 <div class="metric"><span>Produtos em stock</span><strong id="dashProducts">0</strong></div>
 <div class="metric warning"><span>Validades próximas</span><strong id="dashSoon">0</strong></div>
 <div class="metric danger"><span>Produtos expirados</span><strong id="dashExpired">0</strong></div>
+<div class="metric danger"><span>Produtos a repor</span><strong id="dashLow">0</strong></div>
 </div>
 <h2>Despesas por categoria</h2>
 <div id="dashboardChart"><p class="empty">A carregar despesas...</p></div>
@@ -92,8 +95,10 @@ input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #d5d9cf;
 <section id="stock" class="panel" hidden>
 <h2>O nosso stock</h2>
 <input id="stockName" placeholder="Nome do produto">
-<label>Quantidade</label>
+<label>Quantidade atual</label>
 <input id="stockQty" type="number" min="0.1" step="0.1" value="1">
+<label>Quantidade mínima (alerta de reposição)</label>
+<input id="stockMinimum" type="number" min="0" step="0.1" value="0">
 <label>Localização</label>
 <select id="stockLocation">
 <option>Despensa</option>
@@ -107,6 +112,7 @@ input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #d5d9cf;
 <button class="add" onclick="addStock()">Adicionar ao stock</button>
 
 <div id="expiryAlerts"></div>
+<div id="lowStockAlerts"></div>
 <div class="total">Valor estimado do stock<strong id="stockTotal">0,00 €</strong></div>
 
 <div id="editStockForm" class="panel" hidden>
@@ -115,6 +121,8 @@ input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #d5d9cf;
 <input id="editStockName" placeholder="Nome do produto">
 <label>Quantidade</label>
 <input id="editStockQty" type="number" min="0" step="0.1">
+<label>Quantidade mínima</label>
+<input id="editStockMinimum" type="number" min="0" step="0.1">
 <label>Localização</label>
 <select id="editStockLocation">
 <option>Despensa</option>
@@ -185,6 +193,11 @@ function setStatus(message){
  document.getElementById('status').textContent=message;
 }
 
+function isLowStock(item){
+ const minimum=Number(item.minimum_quantity||0);
+ return minimum>0&&Number(item.quantity||0)<=minimum;
+}
+
 function showTab(tab){
  ['painel','compras','stock','despesas','movimentos'].forEach(name=>{
   document.getElementById(name).hidden=name!==tab;
@@ -213,6 +226,7 @@ async function loadDashboard(){
   const days=(new Date(x.expiry_date+'T00:00:00')-new Date(today+'T00:00:00'))/86400000;
   return days>=0&&days<=7;
  });
+ const low=stock.filter(isLowStock);
  const monthly=expenses.filter(x=>(x.purchase_date||'').slice(0,7)===month);
 
  document.getElementById('dashStock').textContent=money(stockValue);
@@ -220,6 +234,7 @@ async function loadDashboard(){
  document.getElementById('dashProducts').textContent=stock.length;
  document.getElementById('dashSoon').textContent=soon.length;
  document.getElementById('dashExpired').textContent=expired.length;
+ document.getElementById('dashLow').textContent=low.length;
 
  const categories={};
  monthly.forEach(x=>{
@@ -338,8 +353,10 @@ async function loadStock(){
 
  const list=document.getElementById('stockList');
  const alerts=document.getElementById('expiryAlerts');
+ const lowAlerts=document.getElementById('lowStockAlerts');
  list.replaceChildren();
  alerts.replaceChildren();
+ lowAlerts.replaceChildren();
 
  if(!data.length){
   list.innerHTML='<p class="empty">Ainda não há produtos no stock.</p>';
@@ -354,6 +371,7 @@ async function loadStock(){
   const days=(new Date(x.expiry_date+'T00:00:00')-new Date(todayISO()+'T00:00:00'))/86400000;
   return days>=0&&days<=7;
  });
+ const low=data.filter(isLowStock);
 
  if(expired.length){
   const box=document.createElement('div');
@@ -369,10 +387,18 @@ async function loadStock(){
   alerts.append(box);
  }
 
+ if(low.length){
+  const box=document.createElement('div');
+  box.className='alerts low';
+  box.textContent='⚠️ Atenção: '+low.length+' produto(s) atingiram ou estão abaixo do stock mínimo.';
+  lowAlerts.append(box);
+ }
+
  let total=0;
 
  data.forEach(item=>{
   const price=Number(item.purchase_price||0);
+  const minimum=Number(item.minimum_quantity||0);
   total+=Number(item.quantity||0)*price;
 
   const row=document.createElement('div');
@@ -384,6 +410,18 @@ async function loadStock(){
   const small=document.createElement('small');
   small.textContent=(item.location||'Despensa')+' · '+expiryInfo(item.expiry_date)+' · '+money(price)+' / unidade';
   info.append(small);
+
+  const minimumInfo=document.createElement('small');
+  minimumInfo.textContent='Stock mínimo: '+minimum;
+  if(isLowStock(item))minimumInfo.className='low-stock';
+  info.append(minimumInfo);
+
+  if(isLowStock(item)){
+   const warning=document.createElement('small');
+   warning.className='low-stock';
+   warning.textContent='⚠️ Necessita de reposição';
+   info.append(warning);
+  }
 
   const actions=document.createElement('div');
   actions.className='stock-actions';
@@ -432,17 +470,18 @@ async function refreshMovementProducts(stock){
 async function addStock(){
  const name=document.getElementById('stockName').value.trim();
  const quantity=Number(document.getElementById('stockQty').value);
+ const minimum_quantity=Number(document.getElementById('stockMinimum').value||0);
  const location=document.getElementById('stockLocation').value;
  const expiry_date=document.getElementById('expiryDate').value||null;
  const purchase_price=Number(document.getElementById('stockPrice').value||0);
 
- if(!name||!quantity||quantity<=0||purchase_price<0){
-  alert('Verifica o nome, quantidade e preço.');
+ if(!name||!quantity||quantity<=0||minimum_quantity<0||purchase_price<0){
+  alert('Verifica o nome, quantidade, stock mínimo e preço.');
   return;
  }
 
  const {data,error}=await db.from('stock_items').insert({
-  name,quantity,unit:'unidade',location,expiry_date,purchase_price
+  name,quantity,minimum_quantity,unit:'unidade',location,expiry_date,purchase_price
  }).select().single();
 
  if(error){
@@ -459,6 +498,7 @@ async function addStock(){
 
  document.getElementById('stockName').value='';
  document.getElementById('stockQty').value='1';
+ document.getElementById('stockMinimum').value='0';
  document.getElementById('expiryDate').value='';
  document.getElementById('stockPrice').value='';
 
@@ -485,6 +525,7 @@ async function editStock(id){
  editingStockId=id;
  document.getElementById('editStockName').value=item.name||'';
  document.getElementById('editStockQty').value=item.quantity??0;
+ document.getElementById('editStockMinimum').value=item.minimum_quantity??0;
  document.getElementById('editStockLocation').value=item.location||'Despensa';
  document.getElementById('editExpiryDate').value=item.expiry_date||'';
  document.getElementById('editStockPrice').value=item.purchase_price??0;
@@ -503,12 +544,13 @@ async function saveStockEdit(){
 
  const name=document.getElementById('editStockName').value.trim();
  const quantity=Number(document.getElementById('editStockQty').value);
+ const minimum_quantity=Number(document.getElementById('editStockMinimum').value||0);
  const location=document.getElementById('editStockLocation').value;
  const expiry_date=document.getElementById('editExpiryDate').value||null;
  const purchase_price=Number(document.getElementById('editStockPrice').value);
 
- if(!name||!Number.isFinite(quantity)||quantity<0||!Number.isFinite(purchase_price)||purchase_price<0){
-  alert('Verifica o nome, a quantidade e o preço.');
+ if(!name||!Number.isFinite(quantity)||quantity<0||!Number.isFinite(minimum_quantity)||minimum_quantity<0||!Number.isFinite(purchase_price)||purchase_price<0){
+  alert('Verifica o nome, as quantidades e o preço.');
   return;
  }
 
@@ -524,7 +566,7 @@ async function saveStockEdit(){
  const difference=quantity-oldQuantity;
 
  const changes={
-  name,quantity,location,expiry_date,purchase_price,
+  name,quantity,minimum_quantity,location,expiry_date,purchase_price,
   updated_at:new Date().toISOString()
  };
 
@@ -547,6 +589,7 @@ async function saveStockEdit(){
    const rollback=await db.from('stock_items').update({
     name:item.name,
     quantity:item.quantity,
+    minimum_quantity:item.minimum_quantity??0,
     location:item.location,
     expiry_date:item.expiry_date,
     purchase_price:item.purchase_price,
