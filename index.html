@@ -15,7 +15,7 @@ header p{margin:7px 0 0;color:#e5eadf}
 main{max-width:700px;margin:22px auto;padding:0 15px}
 nav{display:flex;gap:7px;margin-bottom:20px;flex-wrap:wrap}
 button{border:0;border-radius:10px;padding:12px 14px;background:#315744;color:white;font-size:15px;cursor:pointer}
-nav button{flex:1;background:#e4e8dc;color:#315744;min-width:85px}
+nav button{flex:1;background:#e4e8dc;color:#315744;min-width:75px}
 nav button.active{background:#315744;color:white}
 .panel{background:white;border-radius:15px;padding:20px;margin-bottom:18px;box-shadow:0 2px 10px #0000000c}
 h2{margin-top:0;font-size:21px}
@@ -31,6 +31,17 @@ input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #d5d9cf;
 .total{background:#e8eee4;padding:16px;border-radius:12px;margin-bottom:15px}
 .total strong{font-size:23px;display:block;margin-top:5px}
 #status{font-size:14px;text-align:center;color:#657263;margin:12px}
+.dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.metric{background:#e8eee4;padding:16px;border-radius:12px;min-width:0}
+.metric span{font-size:13px;color:#657263}
+.metric strong{display:block;font-size:22px;margin-top:8px;overflow-wrap:anywhere}
+.metric.warning{background:#f5eee0}
+.metric.danger{background:#f8e5e2}
+.chart-row{margin:13px 0}
+.chart-label{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px}
+.bar-bg{height:11px;background:#edf0e9;border-radius:20px;overflow:hidden}
+.bar{height:100%;background:#66866d;border-radius:20px}
+@media(max-width:380px){nav{gap:5px}nav button{padding:10px 7px;font-size:13px}.metric strong{font-size:19px}}
 </style>
 </head>
 <body>
@@ -40,12 +51,43 @@ input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #d5d9cf;
 </header>
 <main>
 <nav>
-<button id="tabCompras" class="active" onclick="showTab('compras')">Compras</button>
+<button id="tabPainel" class="active" onclick="showTab('painel')">Painel</button>
+<button id="tabCompras" onclick="showTab('compras')">Compras</button>
 <button id="tabStock" onclick="showTab('stock')">Stock</button>
 <button id="tabDespesas" onclick="showTab('despesas')">Despesas</button>
 </nav>
 
-<section id="compras" class="panel">
+<section id="painel" class="panel">
+<h2>Resumo da mercearia</h2>
+<div class="dashboard-grid">
+<div class="metric">
+<span>Valor total do stock</span>
+<strong id="dashStock">0,00 €</strong>
+</div>
+<div class="metric">
+<span>Despesas deste mês</span>
+<strong id="dashExpenses">0,00 €</strong>
+</div>
+<div class="metric">
+<span>Produtos em stock</span>
+<strong id="dashProducts">0</strong>
+</div>
+<div class="metric warning">
+<span>Validades próximas</span>
+<strong id="dashSoon">0</strong>
+</div>
+<div class="metric danger">
+<span>Produtos expirados</span>
+<strong id="dashExpired">0</strong>
+</div>
+</div>
+<h2>Despesas por categoria</h2>
+<div id="dashboardChart">
+<p class="empty">A carregar despesas...</p>
+</div>
+</section>
+
+<section id="compras" class="panel" hidden>
 <h2>Lista de compras</h2>
 <input id="shoppingName" placeholder="Nome do produto">
 <input id="shoppingQty" type="number" min="0.1" step="0.1" value="1" placeholder="Quantidade">
@@ -110,14 +152,90 @@ function todayISO(){
 }
 
 function showTab(tab){
- ['compras','stock','despesas'].forEach(name=>{
+ ['painel','compras','stock','despesas'].forEach(name=>{
   document.getElementById(name).hidden=name!==tab;
   document.getElementById('tab'+name.charAt(0).toUpperCase()+name.slice(1)).classList.toggle('active',name===tab);
  });
+ if(tab==='painel')loadDashboard();
 }
 
 function setStatus(message){
  document.getElementById('status').textContent=message;
+}
+
+async function loadDashboard(){
+ const [stockResult,expenseResult]=await Promise.all([
+  db.from('stock_items').select('*'),
+  db.from('expenses').select('*')
+ ]);
+
+ if(stockResult.error||expenseResult.error){
+  setStatus('Erro ao carregar o painel.');
+  return;
+ }
+
+ const stock=stockResult.data||[];
+ const expenses=expenseResult.data||[];
+ const today=todayISO();
+ const month=today.slice(0,7);
+
+ let stockValue=0;
+ stock.forEach(item=>{
+  stockValue+=Number(item.quantity||0)*Number(item.purchase_price||0);
+ });
+
+ const expired=stock.filter(x=>x.expiry_date&&x.expiry_date<today);
+ const soon=stock.filter(x=>{
+  if(!x.expiry_date)return false;
+  const days=(new Date(x.expiry_date+'T00:00:00')-new Date(today+'T00:00:00'))/86400000;
+  return days>=0&&days<=7;
+ });
+
+ const monthlyExpenses=expenses
+  .filter(x=>(x.purchase_date||'').slice(0,7)===month)
+  .reduce((sum,x)=>sum+Number(x.amount||0),0);
+
+ document.getElementById('dashStock').textContent=money(stockValue);
+ document.getElementById('dashExpenses').textContent=money(monthlyExpenses);
+ document.getElementById('dashProducts').textContent=stock.length;
+ document.getElementById('dashSoon').textContent=soon.length;
+ document.getElementById('dashExpired').textContent=expired.length;
+
+ const categories={};
+ expenses.filter(x=>(x.purchase_date||'').slice(0,7)===month)
+ .forEach(x=>{
+  const category=x.category||'Outros';
+  categories[category]=(categories[category]||0)+Number(x.amount||0);
+ });
+
+ const chart=document.getElementById('dashboardChart');
+ chart.replaceChildren();
+ const entries=Object.entries(categories).sort((a,b)=>b[1]-a[1]);
+ if(!entries.length){
+  chart.innerHTML='<p class="empty">Ainda não há despesas este mês.</p>';
+  return;
+ }
+
+ const max=Math.max(...entries.map(x=>x[1]),1);
+ entries.forEach(([name,value])=>{
+  const row=document.createElement('div');
+  row.className='chart-row';
+  const label=document.createElement('div');
+  label.className='chart-label';
+  const category=document.createElement('span');
+  category.textContent=name;
+  const amount=document.createElement('strong');
+  amount.textContent=money(value);
+  label.append(category,amount);
+  const bg=document.createElement('div');
+  bg.className='bar-bg';
+  const bar=document.createElement('div');
+  bar.className='bar';
+  bar.style.width=(value/max*100)+'%';
+  bg.append(bar);
+  row.append(label,bg);
+  chart.append(row);
+ });
 }
 
 async function loadShopping(){
@@ -176,7 +294,7 @@ async function loadStock(){
   return;
  }
 
- const expired=data.filter(x=>x.expiry_date && x.expiry_date<todayISO());
+ const expired=data.filter(x=>x.expiry_date&&x.expiry_date<todayISO());
  const soon=data.filter(x=>{
   if(!x.expiry_date)return false;
   const days=(new Date(x.expiry_date+'T00:00:00')-new Date(todayISO()+'T00:00:00'))/86400000;
@@ -222,13 +340,17 @@ async function addStock(){
  document.getElementById('stockQty').value='1';
  document.getElementById('expiryDate').value='';
  document.getElementById('stockPrice').value='';
- await loadStock();setStatus('Produto adicionado ao stock.');
+ await loadStock();
+ await loadDashboard();
+ setStatus('Produto adicionado ao stock.');
 }
 
 async function deleteStock(id){
  const {error}=await db.from('stock_items').delete().eq('id',id);
  if(error){setStatus('Erro: '+error.message);return;}
- await loadStock();setStatus('Produto apagado.');
+ await loadStock();
+ await loadDashboard();
+ setStatus('Produto apagado.');
 }
 
 async function loadExpenses(){
@@ -264,13 +386,17 @@ async function addExpense(){
  document.getElementById('expenseDescription').value='';
  document.getElementById('expenseAmount').value='';
  document.getElementById('expenseDate').value='';
- await loadExpenses();setStatus('Despesa registada.');
+ await loadExpenses();
+ await loadDashboard();
+ setStatus('Despesa registada.');
 }
 
 async function deleteExpense(id){
  const {error}=await db.from('expenses').delete().eq('id',id);
  if(error){setStatus('Erro: '+error.message);return;}
- await loadExpenses();setStatus('Despesa apagada.');
+ await loadExpenses();
+ await loadDashboard();
+ setStatus('Despesa apagada.');
 }
 
 async function startApp(){
@@ -278,6 +404,7 @@ async function startApp(){
  await loadShopping();
  await loadStock();
  await loadExpenses();
+ await loadDashboard();
  setStatus('Mercearia pronta.');
 }
 startApp();
