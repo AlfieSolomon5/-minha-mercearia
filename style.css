@@ -1,22 +1,21 @@
 
-* {
-  box-sizing: border-box;
-}
+/* MINHA MERCEARIA — PREMIUM HOME PANTRY */
 
 :root {
-  --forest: #244b3a;
-  --forest-dark: #19392c;
-  --sage: #789681;
-  --sage-light: #e8efe8;
-  --cream: #f6f5ef;
+  --forest: #263f35;
+  --forest-dark: #1c3028;
+  --sage: #8b9d88;
+  --sage-light: #edf1e9;
+  --cream: #f7f6f0;
   --white: #ffffff;
-  --text: #263d32;
-  --muted: #78877c;
-  --border: #e5e9e2;
-  --danger: #a64e43;
+  --text: #293a31;
+  --muted: #899187;
+  --border: #e9ebe4;
+  --gold: #b99a61;
+  --danger: #b75c50;
   --warning-bg: #f8f0df;
-  --danger-bg: #fae9e6;
-  --shadow: 0 5px 20px rgba(34, 60, 44, 0.07);
+  --danger-bg: #faece8;
+  --shadow: 0 8px 28px rgba(37, 58, 46, 0.055);
 }
 
 * {
@@ -27,117 +26,140 @@ body {
   margin: 0;
   background: var(--cream);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-  line-height: 1.5;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
 }
 
 header {
-  background: linear-gradient(135deg, var(--forest-dark), var(--forest), #52745b);
+  background: var(--forest-dark);
   color: white;
-  padding: 34px 18px;
-  text-align: center;
-  box-shadow: var(--shadow);
+  padding: 38px 20px 34px;
+  text-align: left;
+  box-shadow: none;
 }
 
 header h1 {
-  margin: 0;
-  font-size: 30px;
-  font-weight: 750;
-  letter-spacing: -0.6px;
+  max-width: 760px;
+  margin: auto;
+  font-family: Georgia, serif;
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.8px;
 }
 
 header p {
-  margin: 8px 0 0;
-  color: #e0e9df;
-  font-size: 14px;
+  max-width: 760px;
+  margin: 7px auto 0;
+  color: #c4d0c4;
+  font-size: 13px;
+  letter-spacing: 0.3px;
 }
 
 main {
-  max-width: 760px;
-  margin: 26px auto;
-  padding: 0 16px 35px;
+  max-width: 850px;
+  margin: 30px auto;
+  padding: 0 18px 40px;
 }
 
 nav {
   display: flex;
-  gap: 8px;
-  margin-bottom: 22px;
+  gap: 5px;
+  margin-bottom: 25px;
+  padding: 6px;
   flex-wrap: wrap;
-  background: #e9ede6;
-  padding: 7px;
+  background: #e9ece5;
   border-radius: 15px;
 }
 
 button {
   border: 0;
-  border-radius: 11px;
-  padding: 12px 16px;
+  border-radius: 12px;
+  padding: 13px 17px;
   background: var(--forest);
   color: white;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s, transform 0.2s;
+  transition: all 0.2s ease;
 }
 
 button:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 nav button {
   flex: 1;
   background: transparent;
-  color: #526957;
+  color: #657568;
   min-width: 75px;
-  padding: 12px 10px;
+  padding: 12px 9px;
+  font-size: 13px;
 }
 
 nav button.active {
-  background: var(--forest);
-  color: white;
-  box-shadow: 0 3px 8px #19392c25;
+  background: white;
+  color: var(--forest);
+  box-shadow: 0 3px 12px rgba(30, 50, 38, 0.08);
 }
 
 .panel {
   background: var(--white);
   border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 21px;
-  margin-bottom: 18px;
+  border-radius: 22px;
+  padding: 25px;
+  margin-bottom: 20px;
   box-shadow: var(--shadow);
 }
 
 h2 {
   margin-top: 0;
-  margin-bottom: 17px;
-  font-size: 21px;
-  font-weight: 750;
-  letter-spacing: -0.3px;
+  margin-bottom: 20px;
+  color: var(--forest);
+  font-family: Georgia, serif;
+  font-size: 23px;
+  font-weight: 500;
+  letter-spacing: -0.4px;
+}
+
+label {
+  display: block;
+  margin-top: 9px;
+  color: #657568;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 input,
 select {
   width: 100%;
-  padding: 14px;
-  margin: 6px 0 13px;
-  border: 1px solid #dce3da;
-  border-radius: 11px;
+  padding: 15px;
+  margin: 7px 0 14px;
+  border: 1px solid #e5e9e1;
+  border-radius: 12px;
   font-size: 16px;
-  background: #fcfdfb;
+  background: #fafbf8;
   color: var(--text);
   outline: none;
+  transition: border 0.2s, box-shadow 0.2s;
 }
 
 input:focus,
 select:focus {
   border-color: var(--sage);
-  box-shadow: 0 0 0 3px #78968120;
+  box-shadow: 0 0 0 3px rgba(139, 157, 136, 0.15);
 }
 
 .add {
   width: 100%;
-  padding: 14px;
-  font-size: 15px;
+  padding: 15px;
+  background: var(--forest);
+  font-size: 14px;
+  letter-spacing: 0.2px;
+}
+
+.add:hover {
+  background: var(--forest-dark);
 }
 
 .item {
@@ -145,7 +167,7 @@ select:focus {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 16px 0;
+  padding: 17px 0;
   border-bottom: 1px solid var(--border);
 }
 
@@ -161,15 +183,15 @@ select:focus {
 }
 
 .delete {
-  background: var(--danger);
-  padding: 9px 12px;
-  font-size: 13px;
+  background: #b75c50;
+  padding: 9px 13px;
+  font-size: 12px;
 }
 
 .edit {
   background: var(--sage);
-  padding: 9px 12px;
-  font-size: 13px;
+  padding: 9px 13px;
+  font-size: 12px;
 }
 
 .stock-actions {
@@ -179,97 +201,106 @@ select:focus {
 }
 
 .empty {
-  color: #879084;
+  color: var(--muted);
   text-align: center;
   padding: 25px 15px;
 }
 
 .alerts {
-  padding: 14px;
-  border-radius: 12px;
-  margin-bottom: 13px;
+  padding: 16px;
+  border-radius: 14px;
+  margin-bottom: 14px;
   background: var(--warning-bg);
-  color: #815b24;
+  color: #84652f;
+  border: 1px solid #eee4ce;
 }
 
 .alerts.expired,
 .alerts.low {
   background: var(--danger-bg);
   color: #963e34;
+  border-color: #f0ddd7;
 }
 
 .total {
-  background: var(--sage-light);
-  padding: 20px;
-  border-radius: 15px;
-  margin-bottom: 16px;
+  background: var(--forest);
+  color: white;
+  padding: 23px;
+  border-radius: 17px;
+  margin-bottom: 18px;
 }
 
 .total strong {
-  font-size: 26px;
+  font-family: Georgia, serif;
+  font-size: 30px;
+  font-weight: 500;
   display: block;
-  margin-top: 6px;
-  color: var(--forest);
+  margin-top: 7px;
+  color: #e3d1a6;
 }
 
 #status {
-  font-size: 13px;
+  font-size: 12px;
   text-align: center;
   color: var(--muted);
-  margin: 14px;
+  margin: 18px;
 }
 
 .dashboard-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 13px;
-  margin-bottom: 18px;
+  gap: 14px;
+  margin-bottom: 28px;
 }
 
 .metric {
-  background: var(--sage-light);
-  padding: 18px;
-  border-radius: 15px;
+  background: #f4f6f0;
+  padding: 20px;
+  border-radius: 17px;
   min-width: 0;
-  border: 1px solid #e0e9df;
+  border: 1px solid #edf0e9;
 }
 
 .metric span {
-  font-size: 13px;
-  color: #65766a;
+  font-size: 12px;
+  color: #788579;
+  letter-spacing: 0.2px;
 }
 
 .metric strong {
   display: block;
-  font-size: 25px;
-  margin-top: 8px;
+  font-family: Georgia, serif;
+  font-size: 27px;
+  font-weight: 500;
+  margin-top: 9px;
   overflow-wrap: anywhere;
   color: var(--forest);
 }
 
 .metric.warning {
-  background: var(--warning-bg);
-  border-color: #f0e5cd;
+  background: #faf5e9;
+  border-color: #f1e9d8;
 }
 
 .metric.danger {
-  background: var(--danger-bg);
-  border-color: #f2d9d4;
+  background: #fbefec;
+  border-color: #f2e1dc;
 }
 
 .chart-row {
-  margin: 16px 0;
+  margin: 19px 0;
 }
 
 .chart-label {
   display: flex;
   justify-content: space-between;
-  font-size: 14px;
-  margin-bottom: 7px;
+  font-size: 13px;
+  margin-bottom: 8px;
+  color: var(--text);
 }
 
 .bar-bg {
-  height: 12px;
+  height: 10px;
   background: #edf0e9;
   border-radius: 20px;
   overflow: hidden;
@@ -277,69 +308,82 @@ select:focus {
 
 .bar {
   height: 100%;
-  background: linear-gradient(90deg, var(--sage), var(--forest));
+  background: linear-gradient(90deg, #a9b69f, var(--forest));
   border-radius: 20px;
 }
 
 .movement-in {
-  color: #36734c;
-  font-weight: bold;
+  color: #527b5d;
+  font-weight: 650;
 }
 
 .movement-out {
   color: var(--danger);
-  font-weight: bold;
+  font-weight: 650;
 }
 
 .low-stock {
   color: var(--danger);
-  font-weight: bold;
+  font-weight: 650;
+}
+
+#dashboardChart {
+  padding-top: 5px;
+}
+
+#editStockForm {
+  background: #f8f9f5;
+  box-shadow: none;
 }
 
 @media (max-width: 480px) {
   header {
-    padding: 27px 15px;
+    padding: 30px 20px;
   }
 
   header h1 {
-    font-size: 26px;
+    font-size: 29px;
   }
 
   main {
-    margin: 18px auto;
-    padding: 0 12px 25px;
+    margin: 19px auto;
+    padding: 0 12px 30px;
   }
 
   nav {
-    gap: 5px;
+    gap: 4px;
     padding: 5px;
   }
 
   nav button {
-    padding: 11px 6px;
-    font-size: 12px;
-    min-width: 65px;
+    padding: 11px 5px;
+    font-size: 11px;
+    min-width: 0;
   }
 
   .panel {
-    padding: 17px;
-    border-radius: 15px;
+    padding: 18px;
+    border-radius: 18px;
   }
 
-  .metric {
-    padding: 14px;
-  }
-
-  .metric strong {
+  h2 {
     font-size: 21px;
   }
 
+  .metric {
+    padding: 15px;
+  }
+
+  .metric strong {
+    font-size: 23px;
+  }
+
   .stock-actions {
-    gap: 4px;
+    gap: 5px;
   }
 
   .stock-actions button {
     padding: 8px;
-    font-size: 12px;
+    font-size: 11px;
   }
 }
