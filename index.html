@@ -13,9 +13,9 @@ header{background:#315744;color:white;padding:25px 18px;text-align:center}
 header h1{margin:0;font-size:27px}
 header p{margin:7px 0 0;color:#e5eadf}
 main{max-width:700px;margin:22px auto;padding:0 15px}
-nav{display:flex;gap:10px;margin-bottom:20px}
-button{border:0;border-radius:10px;padding:13px 16px;background:#315744;color:white;font-size:16px;cursor:pointer}
-nav button{flex:1;background:#e4e8dc;color:#315744}
+nav{display:flex;gap:7px;margin-bottom:20px;flex-wrap:wrap}
+button{border:0;border-radius:10px;padding:12px 14px;background:#315744;color:white;font-size:15px;cursor:pointer}
+nav button{flex:1;background:#e4e8dc;color:#315744;min-width:85px}
 nav button.active{background:#315744;color:white}
 .panel{background:white;border-radius:15px;padding:20px;margin-bottom:18px;box-shadow:0 2px 10px #0000000c}
 h2{margin-top:0;font-size:21px}
@@ -28,6 +28,8 @@ input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #d5d9cf;
 .empty{color:#879084;text-align:center;padding:18px}
 .alerts{padding:12px;border-radius:9px;margin-bottom:12px;background:#f5eee0;color:#815b24}
 .alerts.expired{background:#f8e5e2;color:#963e34}
+.total{background:#e8eee4;padding:16px;border-radius:12px;margin-bottom:15px}
+.total strong{font-size:23px;display:block;margin-top:5px}
 #status{font-size:14px;text-align:center;color:#657263;margin:12px}
 </style>
 </head>
@@ -40,6 +42,7 @@ input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #d5d9cf;
 <nav>
 <button id="tabCompras" class="active" onclick="showTab('compras')">Compras</button>
 <button id="tabStock" onclick="showTab('stock')">Stock</button>
+<button id="tabDespesas" onclick="showTab('despesas')">Despesas</button>
 </nav>
 
 <section id="compras" class="panel">
@@ -53,31 +56,64 @@ input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #d5d9cf;
 <section id="stock" class="panel" hidden>
 <h2>O nosso stock</h2>
 <input id="stockName" placeholder="Nome do produto">
-<input id="stockQty" type="number" min="0.1" step="0.1" value="1" placeholder="Quantidade">
+<label>Quantidade</label>
+<input id="stockQty" type="number" min="0.1" step="0.1" value="1">
+<label>Localização</label>
 <select id="stockLocation">
 <option>Despensa</option>
 <option>Frigorífico</option>
 <option>Congelador</option>
 </select>
-<label for="expiryDate">Data de validade (opcional)</label>
+<label>Data de validade (opcional)</label>
 <input id="expiryDate" type="date">
+<label>Preço de compra por unidade (€)</label>
+<input id="stockPrice" type="number" min="0" step="0.01" placeholder="Ex.: 1.50">
 <button class="add" onclick="addStock()">Adicionar ao stock</button>
 <div id="expiryAlerts"></div>
+<div class="total">Valor estimado do stock<strong id="stockTotal">0,00 €</strong></div>
 <div id="stockList"></div>
 </section>
+
+<section id="despesas" class="panel" hidden>
+<h2>Registo de despesas</h2>
+<input id="expenseDescription" placeholder="Descrição da despesa">
+<label>Valor (€)</label>
+<input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="Ex.: 25.50">
+<label>Categoria</label>
+<select id="expenseCategory">
+<option>Mercearia</option>
+<option>Limpeza</option>
+<option>Bebidas</option>
+<option>Frutas e legumes</option>
+<option>Outros</option>
+</select>
+<label>Data da despesa</label>
+<input id="expenseDate" type="date">
+<button class="add" onclick="addExpense()">Registar despesa</button>
+<div class="total">Total de despesas<strong id="expenseTotal">0,00 €</strong></div>
+<div id="expenseList"></div>
+</section>
+
 <p id="status">A ligar à mercearia...</p>
 </main>
 
 <script>
 const SUPABASE_URL = "https://xfjawmeowdjzqyxueoxr.supabase.co";
-const SUPABASE_KEY = "sb_publishable_1d1F0v6KUu-iRnR6gaQeWA_cumnvIBO";
+const SUPABASE_KEY = "sb_publishable_ -iRnR6gaQeWA_cumnvIBO";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+const money = value => Number(value || 0).toLocaleString('pt-PT',{style:'currency',currency:'EUR'});
+
+function todayISO(){
+ const d=new Date();
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
 function showTab(tab){
- document.getElementById('compras').hidden = tab !== 'compras';
- document.getElementById('stock').hidden = tab !== 'stock';
- document.getElementById('tabCompras').classList.toggle('active',tab==='compras');
- document.getElementById('tabStock').classList.toggle('active',tab==='stock');
+ ['compras','stock','despesas'].forEach(name=>{
+  document.getElementById(name).hidden=name!==tab;
+  document.getElementById('tab'+name.charAt(0).toUpperCase()+name.slice(1)).classList.toggle('active',name===tab);
+ });
 }
 
 function setStatus(message){
@@ -86,7 +122,7 @@ function setStatus(message){
 
 async function loadShopping(){
  const {data,error}=await db.from('shopping_items').select('*').order('created_at',{ascending:false});
- if(error){setStatus('Erro ao carregar compras: '+error.message);return;}
+ if(error){setStatus('Erro nas compras: '+error.message);return;}
  const list=document.getElementById('shoppingList');
  list.replaceChildren();
  if(!data.length){list.innerHTML='<p class="empty">A lista de compras está vazia.</p>';return;}
@@ -119,8 +155,7 @@ async function deleteShopping(id){
 
 function expiryInfo(date){
  if(!date)return 'Sem data de validade';
- const today=new Date();
- today.setHours(0,0,0,0);
+ const today=new Date(todayISO()+'T00:00:00');
  const expiry=new Date(date+'T00:00:00');
  const days=Math.round((expiry-today)/86400000);
  if(days<0)return 'EXPIRADO há '+Math.abs(days)+' dia(s)';
@@ -131,42 +166,47 @@ function expiryInfo(date){
 
 async function loadStock(){
  const {data,error}=await db.from('stock_items').select('*').order('created_at',{ascending:false});
- if(error){setStatus('Erro ao carregar stock: '+error.message);return;}
+ if(error){setStatus('Erro no stock: '+error.message);return;}
  const list=document.getElementById('stockList');
  const alerts=document.getElementById('expiryAlerts');
  list.replaceChildren();alerts.replaceChildren();
- if(!data.length){list.innerHTML='<p class="empty">Ainda não há produtos no stock.</p>';return;}
+ if(!data.length){
+  list.innerHTML='<p class="empty">Ainda não há produtos no stock.</p>';
+  document.getElementById('stockTotal').textContent=money(0);
+  return;
+ }
 
- const expired=data.filter(x=>x.expiry_date && x.expiry_date<new Date().toLocaleDateString('en-CA'));
+ const expired=data.filter(x=>x.expiry_date && x.expiry_date<todayISO());
  const soon=data.filter(x=>{
   if(!x.expiry_date)return false;
-  const today=new Date();today.setHours(0,0,0,0);
-  const days=(new Date(x.expiry_date+'T00:00:00')-today)/86400000;
-  return days>=0 && days<=7;
+  const days=(new Date(x.expiry_date+'T00:00:00')-new Date(todayISO()+'T00:00:00'))/86400000;
+  return days>=0&&days<=7;
  });
 
  if(expired.length){
   const box=document.createElement('div');box.className='alerts expired';
-  box.textContent='⚠️ '+expired.length+' produto(s) expirado(s)!';
-  alerts.append(box);
+  box.textContent='⚠️ '+expired.length+' produto(s) expirado(s)!';alerts.append(box);
  }
  if(soon.length){
   const box=document.createElement('div');box.className='alerts';
-  box.textContent='⏰ '+soon.length+' produto(s) a expirar nos próximos 7 dias.';
-  alerts.append(box);
+  box.textContent='⏰ '+soon.length+' produto(s) a expirar nos próximos 7 dias.';alerts.append(box);
  }
 
+ let total=0;
  data.forEach(item=>{
+  const price=Number(item.purchase_price||0);
+  total+=Number(item.quantity||0)*price;
   const row=document.createElement('div');row.className='item';
   const info=document.createElement('div');
   info.textContent=item.name+' — '+item.quantity+' '+(item.unit||'unidade');
   const small=document.createElement('small');
-  small.textContent=(item.location||'Despensa')+' · '+expiryInfo(item.expiry_date);
+  small.textContent=(item.location||'Despensa')+' · '+expiryInfo(item.expiry_date)+' · '+money(price)+' / unidade';
   info.append(small);
   const del=document.createElement('button');del.className='delete';del.textContent='Apagar';
   del.onclick=()=>deleteStock(item.id);
   row.append(info,del);list.append(row);
  });
+ document.getElementById('stockTotal').textContent=money(total);
 }
 
 async function addStock(){
@@ -174,12 +214,14 @@ async function addStock(){
  const quantity=Number(document.getElementById('stockQty').value);
  const location=document.getElementById('stockLocation').value;
  const expiry_date=document.getElementById('expiryDate').value||null;
- if(!name||!quantity||quantity<=0){alert('Indica o produto e uma quantidade válida.');return;}
- const {error}=await db.from('stock_items').insert({name,quantity,unit:'unidade',location,expiry_date});
+ const purchase_price=Number(document.getElementById('stockPrice').value||0);
+ if(!name||!quantity||quantity<=0||purchase_price<0){alert('Verifica o nome, quantidade e preço.');return;}
+ const {error}=await db.from('stock_items').insert({name,quantity,unit:'unidade',location,expiry_date,purchase_price});
  if(error){setStatus('Erro: '+error.message);return;}
  document.getElementById('stockName').value='';
  document.getElementById('stockQty').value='1';
  document.getElementById('expiryDate').value='';
+ document.getElementById('stockPrice').value='';
  await loadStock();setStatus('Produto adicionado ao stock.');
 }
 
@@ -189,9 +231,53 @@ async function deleteStock(id){
  await loadStock();setStatus('Produto apagado.');
 }
 
+async function loadExpenses(){
+ const {data,error}=await db.from('expenses').select('*').order('purchase_date',{ascending:false});
+ if(error){setStatus('Erro nas despesas: '+error.message);return;}
+ const list=document.getElementById('expenseList');
+ list.replaceChildren();
+ let total=0;
+ data.forEach(item=>{
+  total+=Number(item.amount);
+  const row=document.createElement('div');row.className='item';
+  const info=document.createElement('div');
+  info.textContent=item.description+' — '+money(item.amount);
+  const small=document.createElement('small');
+  small.textContent=(item.category||'Mercearia')+' · '+(item.purchase_date||'Sem data');
+  info.append(small);
+  const del=document.createElement('button');del.className='delete';del.textContent='Apagar';
+  del.onclick=()=>deleteExpense(item.id);
+  row.append(info,del);list.append(row);
+ });
+ if(!data.length)list.innerHTML='<p class="empty">Ainda não há despesas registadas.</p>';
+ document.getElementById('expenseTotal').textContent=money(total);
+}
+
+async function addExpense(){
+ const description=document.getElementById('expenseDescription').value.trim();
+ const amount=Number(document.getElementById('expenseAmount').value);
+ const category=document.getElementById('expenseCategory').value;
+ const purchase_date=document.getElementById('expenseDate').value||todayISO();
+ if(!description||!amount||amount<=0){alert('Indica uma descrição e um valor válido.');return;}
+ const {error}=await db.from('expenses').insert({description,amount,category,purchase_date});
+ if(error){setStatus('Erro: '+error.message);return;}
+ document.getElementById('expenseDescription').value='';
+ document.getElementById('expenseAmount').value='';
+ document.getElementById('expenseDate').value='';
+ await loadExpenses();setStatus('Despesa registada.');
+}
+
+async function deleteExpense(id){
+ const {error}=await db.from('expenses').delete().eq('id',id);
+ if(error){setStatus('Erro: '+error.message);return;}
+ await loadExpenses();setStatus('Despesa apagada.');
+}
+
 async function startApp(){
+ document.getElementById('expenseDate').value=todayISO();
  await loadShopping();
  await loadStock();
+ await loadExpenses();
  setStatus('Mercearia pronta.');
 }
 startApp();
