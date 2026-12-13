@@ -6,55 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minha Mercearia</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f5f3eb;color:#263d32;font-family:Arial,sans-serif}
-header{background:#315744;color:white;padding:25px 18px;text-align:center}
-header h1{margin:0;font-size:27px}
-header p{margin:7px 0 0;color:#e5eadf}
-main{max-width:700px;margin:22px auto;padding:0 15px}
-nav{display:flex;gap:7px;margin-bottom:20px;flex-wrap:wrap}
-button{border:0;border-radius:10px;padding:12px 14px;background:#315744;color:white;font-size:15px;cursor:pointer}
-nav button{flex:1;background:#e4e8dc;color:#315744;min-width:75px}
-nav button.active{background:#315744;color:white}
-.panel{background:white;border-radius:15px;padding:20px;margin-bottom:18px;box-shadow:0 2px 10px #0000000c}
-h2{margin-top:0;font-size:21px}
-input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #d5d9cf;border-radius:9px;font-size:16px;background:white}
-.add{width:100%}
-.item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #edf0e9}
-.item:last-child{border:0}
-.item small{display:block;color:#788477;margin-top:4px}
-.delete{background:#a64e43;padding:9px 12px;font-size:14px}
-.edit{background:#66866d;padding:9px 12px;font-size:14px}
-.stock-actions{display:flex;gap:6px;flex-shrink:0}
-.empty{color:#879084;text-align:center;padding:18px}
-.alerts{padding:12px;border-radius:9px;margin-bottom:12px;background:#f5eee0;color:#815b24}
-.alerts.expired{background:#f8e5e2;color:#963e34}
-.alerts.low{background:#f8e5e2;color:#963e34}
-.total{background:#e8eee4;padding:16px;border-radius:12px;margin-bottom:15px}
-.total strong{font-size:23px;display:block;margin-top:5px}
-#status{font-size:14px;text-align:center;color:#657263;margin:12px}
-.dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
-.metric{background:#e8eee4;padding:16px;border-radius:12px;min-width:0}
-.metric span{font-size:13px;color:#657263}
-.metric strong{display:block;font-size:22px;margin-top:8px;overflow-wrap:anywhere}
-.metric.warning{background:#f5eee0}
-.metric.danger{background:#f8e5e2}
-.chart-row{margin:13px 0}
-.chart-label{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px}
-.bar-bg{height:11px;background:#edf0e9;border-radius:20px;overflow:hidden}
-.bar{height:100%;background:#66866d;border-radius:20px}
-.movement-in{color:#36734c;font-weight:bold}
-.movement-out{color:#a64e43;font-weight:bold}
-.low-stock{color:#a64e43;font-weight:bold}
-@media(max-width:380px){
- nav{gap:5px}
- nav button{padding:10px 7px;font-size:12px}
- .metric strong{font-size:19px}
- .stock-actions{gap:4px}
- .stock-actions button{padding:8px;font-size:12px}
-}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
