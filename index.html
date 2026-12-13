@@ -1,336 +1,158 @@
 
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#496653">
-  <title>Minha Mercearia</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      background: #f5f2e9;
-      color: #293d30;
-    }
-    header {
-      background: #496653;
-      color: white;
-      padding: 26px 20px;
-      border-radius: 0 0 24px 24px;
-    }
-    header h1 { margin: 0; font-size: 25px; }
-    header p { margin: 7px 0 0; color: #e4eadf; }
-    main { max-width: 650px; margin: auto; padding: 20px; }
-    .card {
-      background: white;
-      border-radius: 18px;
-      padding: 18px;
-      margin-bottom: 17px;
-      box-shadow: 0 3px 14px #263b3010;
-    }
-    h2 { font-size: 19px; margin: 0 0 15px; }
-    input, select {
-      width: 100%;
-      padding: 13px;
-      border: 1px solid #d9dfd4;
-      border-radius: 10px;
-      font-size: 16px;
-      margin-bottom: 10px;
-      background: #fff;
-    }
-    button {
-      border: 0;
-      border-radius: 10px;
-      padding: 12px 16px;
-      background: #496653;
-      color: white;
-      font-size: 15px;
-      cursor: pointer;
-    }
-    button.secondary { background: #e8eee6; color: #36523e; }
-    button.delete { background: #f7e9e5; color: #994d3f; }
-    .form-row { display: flex; gap: 8px; }
-    .form-row input { min-width: 0; }
-    .form-row button { white-space: nowrap; margin-bottom: 10px; }
-    .item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 13px 0;
-      border-top: 1px solid #edf0e9;
-    }
-    .item:first-child { border-top: 0; }
-    .item small { display: block; color: #788477; margin-top: 4px; }
-    .item button { padding: 8px 11px; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 17px; }
-    .tabs button { flex: 1; }
-    .tabs button.active { background: #293d30; }
-    .hidden { display: none !important; }
-    #message { color: #994d3f; margin: 10px 0; font-size: 14px; }
-    .muted { color: #788477; font-size: 14px; }
-    .empty { color: #879184; padding: 12px 0; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha Mercearia</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f3eb;color:#263d32;font-family:Arial,sans-serif}
+header{background:#315744;color:white;padding:25px 18px;text-align:center}
+header h1{margin:0;font-size:27px}
+header p{margin:7px 0 0;color:#e5eadf}
+main{max-width:700px;margin:22px auto;padding:0 15px}
+nav{display:flex;gap:10px;margin-bottom:20px}
+nav button{flex:1;background:#e4e8dc;color:#315744}
+button{border:0;border-radius:10px;padding:13px 16px;background:#315744;color:white;font-size:16px;cursor:pointer}
+nav button.active{background:#315744;color:white}
+.panel{background:white;border-radius:15px;padding:20px;margin-bottom:18px;box-shadow:0 2px 10px #0000000c}
+h2{margin-top:0;font-size:21px}
+input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #d5d9cf;border-radius:9px;font-size:16px;background:white}
+.add{width:100%}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #edf0e9}
+.item:last-child{border:0}
+.item small{display:block;color:#788477;margin-top:4px}
+.delete{background:#a64e43;padding:9px 12px;font-size:14px}
+.empty{color:#879084;text-align:center;padding:18px}
+#status{font-size:14px;text-align:center;color:#657263;margin:12px}
+</style>
 </head>
 <body>
 <header>
-  <h1>🌿 Minha Mercearia</h1>
-  <p>A nossa casa, sempre organizada.</p>
+<h1>Minha Mercearia</h1>
+<p>A nossa mercearia, sempre organizada</p>
 </header>
-
 <main>
-  <section id="login" class="card">
-    <h2>Bem-vindo à família</h2>
-    <p class="muted">Entra na tua conta familiar para aceder à mercearia.</p>
-    <input id="email" type="email" placeholder="Email da conta familiar">
-    <input id="password" type="password" placeholder="Palavra-passe">
-    <button id="loginButton">Entrar</button>
-    <p id="message"></p>
-  </section>
+<nav>
+<button id="tabCompras" class="active" onclick="showTab('compras')">Compras</button>
+<button id="tabStock" onclick="showTab('stock')">Stock</button>
+</nav>
 
-  <section id="app" class="hidden">
-    <div class="tabs">
-      <button id="shoppingTab" class="active">🛒 Compras</button>
-      <button id="stockTab" class="secondary">📦 Stock</button>
-    </div>
+<section id="compras" class="panel">
+<h2>Lista de compras</h2>
+<input id="shoppingName" placeholder="Nome do produto">
+<input id="shoppingQty" type="number" min="0.1" step="0.1" value="1" placeholder="Quantidade">
+<button class="add" onclick="addShopping()">Adicionar à lista</button>
+<div id="shoppingList"></div>
+</section>
 
-    <section id="shoppingSection" class="card">
-      <h2>Lista de compras</h2>
-      <div class="form-row">
-        <input id="shoppingName" placeholder="O que precisamos?">
-        <button id="addShopping">Adicionar</button>
-      </div>
-      <div id="shoppingList"></div>
-    </section>
-
-    <section id="stockSection" class="card hidden">
-      <h2>Stock da casa</h2>
-      <input id="stockName" placeholder="Nome do produto">
-      <div class="form-row">
-        <input id="stockQuantity" type="number" min="0.01" step="any" value="1" placeholder="Quantidade">
-        <button id="addStock">Adicionar</button>
-      </div>
-      <select id="stockLocation">
-        <option>Despensa</option>
-        <option>Frigorífico</option>
-        <option>Congelador</option>
-      </select>
-      <div id="stockList"></div>
-    </section>
-
-    <p class="muted">Dados sincronizados com a conta familiar.</p>
-    <button id="logout" class="secondary">Terminar sessão</button>
-  </section>
+<section id="stock" class="panel" hidden>
+<h2>O nosso stock</h2>
+<input id="stockName" placeholder="Nome do produto">
+<input id="stockQty" type="number" min="0.1" step="0.1" value="1" placeholder="Quantidade">
+<select id="stockLocation">
+<option>Despensa</option>
+<option>Frigorífico</option>
+<option>Congelador</option>
+</select>
+<button class="add" onclick="addStock()">Adicionar ao stock</button>
+<div id="stockList"></div>
+</section>
+<p id="status">A ligar à mercearia...</p>
 </main>
 
 <script>
 const SUPABASE_URL = "https://xfjawmeowdjzqyxueoxr.supabase.co";
-const SUPABASE_KEY = "sb_publishable_1d1F0v6KUu-iRnR6gaQeWA_cumnvIBO";
-
+const SUPABASE_KEY = "COLOCA_AQUI_A_TUA_PUBLISHABLE_KEY";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const $ = id => document.getElementById(id);
-let currentUser = null;
-
-function showMessage(text) {
-  $("message").textContent = text;
+function showTab(tab){
+ document.getElementById('compras').hidden = tab !== 'compras';
+ document.getElementById('stock').hidden = tab !== 'stock';
+ document.getElementById('tabCompras').classList.toggle('active',tab==='compras');
+ document.getElementById('tabStock').classList.toggle('active',tab==='stock');
 }
 
-async function startApp() {
-  const { data, error } = await db.auth.getSession();
-  if (error) {
-    showMessage(error.message);
-    return;
-  }
-  if (data.session) {
-    currentUser = data.session.user;
-    $("login").classList.add("hidden");
-    $("app").classList.remove("hidden");
-    await refreshLists();
-  }
+function setStatus(message){
+ document.getElementById('status').textContent=message;
 }
 
-$("loginButton").onclick = async () => {
-  showMessage("A entrar...");
-  const { data, error } = await db.auth.signInWithPassword({
-    email: $("email").value.trim(),
-    password: $("password").value
-  });
-  if (error) {
-    showMessage(error.message);
-    return;
-  }
-  currentUser = data.user;
-  $("login").classList.add("hidden");
-  $("app").classList.remove("hidden");
-  await refreshLists();
-};
-
-async function refreshLists() {
-  await loadShopping();
-  await loadStock();
+async function loadShopping(){
+ const {data,error}=await db.from('shopping_items').select('*').order('created_at',{ascending:false});
+ if(error){setStatus('Erro ao carregar compras: '+error.message);return;}
+ const list=document.getElementById('shoppingList');
+ list.replaceChildren();
+ if(!data.length){list.innerHTML='<p class="empty">A lista de compras está vazia.</p>';return;}
+ data.forEach(item=>{
+  const row=document.createElement('div');row.className='item';
+  const info=document.createElement('div');
+  info.textContent=item.name+' — '+item.quantity;
+  const del=document.createElement('button');del.className='delete';del.textContent='Apagar';
+  del.onclick=()=>deleteShopping(item.id);
+  row.append(info,del);list.append(row);
+ });
 }
 
-async function loadShopping() {
-  const { data, error } = await db
-    .from("shopping_items")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    $("shoppingList").textContent = "Erro: " + error.message;
-    return;
-  }
-
-  $("shoppingList").innerHTML = "";
-  if (!data.length) {
-    $("shoppingList").innerHTML = '<p class="empty">A lista está vazia.</p>';
-  }
-
-  data.forEach(item => {
-    const row = document.createElement("div");
-    row.className = "item";
-    const name = document.createElement("span");
-    name.textContent = item.name + " × " + item.quantity;
-    const del = document.createElement("button");
-    del.className = "delete";
-    del.textContent = "Eliminar";
-    del.onclick = () => deleteShopping(item.id);
-    row.append(name, del);
-    $("shoppingList").append(row);
-  });
+async function addShopping(){
+ const name=document.getElementById('shoppingName').value.trim();
+ const quantity=Number(document.getElementById('shoppingQty').value);
+ if(!name||!quantity||quantity<=0){alert('Indica o produto e uma quantidade válida.');return;}
+ const {error}=await db.from('shopping_items').insert({name,quantity});
+ if(error){setStatus('Erro: '+error.message);return;}
+ document.getElementById('shoppingName').value='';
+ document.getElementById('shoppingQty').value='1';
+ await loadShopping();setStatus('Produto adicionado à lista.');
 }
 
-async function addShopping() {
-  const name = $("shoppingName").value.trim();
-  if (!name) return;
-
-  const { error } = await db.from("shopping_items").insert({
-    name,
-    quantity: 1,
-    user_id: currentUser.id
-  });
-
-  if (error) {
-    alert("Não foi possível adicionar: " + error.message);
-    return;
-  }
-
-  $("shoppingName").value = "";
-  await loadShopping();
+async function deleteShopping(id){
+ const {error}=await db.from('shopping_items').delete().eq('id',id);
+ if(error){setStatus('Erro: '+error.message);return;}
+ await loadShopping();setStatus('Produto apagado.');
 }
 
-async function deleteShopping(id) {
-  const { error } = await db.from("shopping_items").delete().eq("id", id);
-  if (error) alert(error.message);
-  await loadShopping();
+async function loadStock(){
+ const {data,error}=await db.from('stock_items').select('*').order('created_at',{ascending:false});
+ if(error){setStatus('Erro ao carregar stock: '+error.message);return;}
+ const list=document.getElementById('stockList');
+ list.replaceChildren();
+ if(!data.length){list.innerHTML='<p class="empty">Ainda não há produtos no stock.</p>';return;}
+ data.forEach(item=>{
+  const row=document.createElement('div');row.className='item';
+  const info=document.createElement('div');
+  info.textContent=item.name+' — '+item.quantity+' '+(item.unit||'unidade');
+  const small=document.createElement('small');small.textContent=item.location||'Despensa';
+  info.append(small);
+  const del=document.createElement('button');del.className='delete';del.textContent='Apagar';
+  del.onclick=()=>deleteStock(item.id);
+  row.append(info,del);list.append(row);
+ });
 }
 
-async function loadStock() {
-  const { data, error } = await db
-    .from("stock_items")
-    .select("*")
-    .order("name");
-
-  if (error) {
-    $("stockList").textContent = "Erro: " + error.message;
-    return;
-  }
-
-  $("stockList").innerHTML = "";
-  if (!data.length) {
-    $("stockList").innerHTML = '<p class="empty">Ainda não há produtos em stock.</p>';
-  }
-
-  data.forEach(item => {
-    const row = document.createElement("div");
-    row.className = "item";
-    const info = document.createElement("span");
-    info.textContent = item.name + " × " + item.quantity + " " + (item.unit || "unidade");
-    const small = document.createElement("small");
-    small.textContent = item.location || "Despensa";
-    info.append(small);
-    const del = document.createElement("button");
-    del.className = "delete";
-    del.textContent = "Eliminar";
-    del.onclick = () => deleteStock(item.id);
-    row.append(info, del);
-    $("stockList").append(row);
-  });
+async function addStock(){
+ const name=document.getElementById('stockName').value.trim();
+ const quantity=Number(document.getElementById('stockQty').value);
+ const location=document.getElementById('stockLocation').value;
+ if(!name||!quantity||quantity<=0){alert('Indica o produto e uma quantidade válida.');return;}
+ const {error}=await db.from('stock_items').insert({name,quantity,unit:'unidade',location});
+ if(error){setStatus('Erro: '+error.message);return;}
+ document.getElementById('stockName').value='';
+ document.getElementById('stockQty').value='1';
+ await loadStock();setStatus('Produto adicionado ao stock.');
 }
 
-async function addStock() {
-  const name = $("stockName").value.trim();
-  const quantity = Number($("stockQuantity").value);
-  if (!name || !Number.isFinite(quantity) || quantity <= 0) {
-    alert("Indica um produto e uma quantidade válida.");
-    return;
-  }
-
-  const { error } = await db.from("stock_items").insert({
-    name,
-    quantity,
-    unit: "unidade",
-    location: $("stockLocation").value,
-    user_id: currentUser.id
-  });
-
-  if (error) {
-    alert("Não foi possível adicionar: " + error.message);
-    return;
-  }
-
-  $("stockName").value = "";
-  $("stockQuantity").value = "1";
-  await loadStock();
+async function deleteStock(id){
+ const {error}=await db.from('stock_items').delete().eq('id',id);
+ if(error){setStatus('Erro: '+error.message);return;}
+ await loadStock();setStatus('Produto apagado.');
 }
 
-async function deleteStock(id) {
-  const { error } = await db.from("stock_items").delete().eq("id", id);
-  if (error) alert(error.message);
-  await loadStock();
+async function startApp(){
+ await loadShopping();
+ await loadStock();
+ setStatus('Mercearia pronta.');
 }
-
-$("addShopping").onclick = addShopping;
-$("addStock").onclick = addStock;
-
-$("shoppingTab").onclick = () => {
-  $("shoppingSection").classList.remove("hidden");
-  $("stockSection").classList.add("hidden");
-  $("shoppingTab").classList.add("active");
-  $("shoppingTab").classList.remove("secondary");
-  $("stockTab").classList.remove("active");
-  $("stockTab").classList.add("secondary");
-};
-
-$("stockTab").onclick = () => {
-  $("stockSection").classList.remove("hidden");
-  $("shoppingSection").classList.add("hidden");
-  $("stockTab").classList.add("active");
-  $("stockTab").classList.remove("secondary");
-  $("shoppingTab").classList.remove("active");
-  $("shoppingTab").classList.add("secondary");
-};
-
-$("logout").onclick = async () => {
-  await db.auth.signOut();
-  currentUser = null;
-  $("app").classList.add("hidden");
-  $("login").classList.remove("hidden");
-  $("password").value = "";
-};
-
-db.auth.onAuthStateChange((event, session) => {
-  if (event === "SIGNED_OUT" || !session) {
-    currentUser = null;
-    $("app").classList.add("hidden");
-    $("login").classList.remove("hidden");
-  }
-});
-
 startApp();
 </script>
 </body>
