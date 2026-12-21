@@ -1,627 +1,322 @@
 const SUPABASE_URL = "https://xfjawmeowdjzqyxueoxr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_1d1F0v6KUu-iRnR6gaQeWA_cumnvIBO";
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const money=value=>Number(value||0).toLocaleString('pt-PT',{style:'currency',currency:'EUR'});
+const $ = id => document.getElementById(id);
+const money = v => Number(v || 0).toLocaleString('pt-PT', {style:'currency', currency:'EUR'});
+const round = v => Math.round(Number(v) * 1000) / 1000;
+const num = v => round(v).toLocaleString('pt-PT');
+const todayISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const daysTo = date => Math.round((new Date(date) - new Date(todayISO())) / 86400000);
+// Um produto está a acabar quando chega ao mínimo (com mínimo 0, quando acaba).
+const isLow = p => Number(p.quantity) <= Number(p.minimum_quantity || 0);
+const expiring = p => p.expiry_date && Number(p.quantity) > 0 && daysTo(p.expiry_date) <= 7;
+const same = (a, b) => a.trim().toLocaleLowerCase('pt') === b.trim().toLocaleLowerCase('pt');
 
-function todayISO(){
- const d=new Date();
- return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let stock = [], shopping = [], expenses = [];
+let filter = 'Tudo', screen = 'inicio', editing = null, busy = false;
+const ticked = new Set(); // sugestões automáticas já no carrinho
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+const empty = text => el('p', {className:'empty', textContent:text});
+
+let toastTimer;
+function toast(message, undo) {
+  const box = $('toast');
+  box.replaceChildren(el('span', {textContent:message}));
+  if (undo) box.append(el('button', {textContent:'Anular', onclick:() => { box.hidden = true; run(undo); }}));
+  box.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.hidden = true, 5000);
 }
 
-function setStatus(message){
- document.getElementById('status').textContent=message;
+async function q(request) {
+  const {data, error} = await request;
+  if (error) throw error;
+  return data;
 }
 
-function isLowStock(item){
- const minimum=Number(item.minimum_quantity||0);
- return minimum>0&&Number(item.quantity||0)<=minimum;
+// Executa uma ação de cada vez (evita toques duplos) e volta a ler os dados.
+async function run(action) {
+  if (busy) return;
+  busy = true;
+  try { await action(); }
+  catch (e) { toast('Não foi possível guardar: ' + e.message); }
+  try { await load(); }
+  catch (e) { toast('Sem ligação à mercearia: ' + e.message); }
+  busy = false;
 }
 
-function showTab(tab){
- ['painel','compras','stock','despesas','movimentos'].forEach(name=>{
-  document.getElementById(name).hidden=name!==tab;
-  document.getElementById('tab'+name.charAt(0).toUpperCase()+name.slice(1)).classList.toggle('active',name===tab);
- });
- if(tab==='painel')loadDashboard();
- if(tab==='movimentos')loadMovements();
+async function load() {
+  [stock, shopping, expenses] = await Promise.all([
+    q(db.from('stock_items').select('*').order('name')),
+    q(db.from('shopping_items').select('*').order('created_at')),
+    q(db.from('expenses').select('*').order('purchase_date', {ascending:false}))
+  ]);
+  render();
+  if (screen === 'historico') await renderHistory();
 }
 
-async function loadDashboard(){
- const [s,e]=await Promise.all([
-  db.from('stock_items').select('*'),
-  db.from('expenses').select('*')
- ]);
- if(s.error||e.error){
-  setStatus('Erro ao carregar o painel.');
-  return;
- }
+const movement = (id, name, type, quantity) =>
+  q(db.from('stock_movements').insert({stock_item_id:id, product_name:name, movement_type:type, quantity:round(quantity)}));
 
- const stock=s.data||[],expenses=e.data||[];
- const today=todayISO(),month=today.slice(0,7);
- const stockValue=stock.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.purchase_price||0),0);
- const expired=stock.filter(x=>x.expiry_date&&x.expiry_date<today);
- const soon=stock.filter(x=>{
-  if(!x.expiry_date)return false;
-  const days=(new Date(x.expiry_date+'T00:00:00')-new Date(today+'T00:00:00'))/86400000;
-  return days>=0&&days<=7;
- });
- const low=stock.filter(isLowStock);
- const monthly=expenses.filter(x=>(x.purchase_date||'').slice(0,7)===month);
-
- document.getElementById('dashStock').textContent=money(stockValue);
- document.getElementById('dashExpenses').textContent=money(monthly.reduce((a,x)=>a+Number(x.amount||0),0));
- document.getElementById('dashProducts').textContent=stock.length;
- document.getElementById('dashSoon').textContent=soon.length;
- document.getElementById('dashExpired').textContent=expired.length;
- document.getElementById('dashLow').textContent=low.length;
-
- const categories={};
- monthly.forEach(x=>{
-  const c=x.category||'Outros';
-  categories[c]=(categories[c]||0)+Number(x.amount||0);
- });
-
- const chart=document.getElementById('dashboardChart');
- chart.replaceChildren();
- const entries=Object.entries(categories).sort((a,b)=>b[1]-a[1]);
-
- if(!entries.length){
-  chart.innerHTML='<p class="empty">Ainda não há despesas este mês.</p>';
-  return;
- }
-
- const max=Math.max(...entries.map(x=>x[1]),1);
- entries.forEach(([name,value])=>{
-  const row=document.createElement('div');
-  row.className='chart-row';
-  const label=document.createElement('div');
-  label.className='chart-label';
-  const category=document.createElement('span');
-  category.textContent=name;
-  const amount=document.createElement('strong');
-  amount.textContent=money(value);
-  label.append(category,amount);
-  const bg=document.createElement('div');
-  bg.className='bar-bg';
-  const bar=document.createElement('div');
-  bar.className='bar';
-  bar.style.width=(value/max*100)+'%';
-  bg.append(bar);
-  row.append(label,bg);
-  chart.append(row);
- });
+// Lê a quantidade atual antes de mudar, para não apagar alterações de outra pessoa.
+async function changeQty(id, delta) {
+  const item = await q(db.from('stock_items').select('*').eq('id', id).single());
+  const quantity = round(Math.max(0, Number(item.quantity) + delta));
+  const real = round(quantity - Number(item.quantity));
+  if (!real) return 0;
+  await q(db.from('stock_items').update({quantity, updated_at:new Date().toISOString()}).eq('id', id));
+  await movement(id, item.name, real > 0 ? 'Entrada' : 'Saída', Math.abs(real));
+  return real;
 }
 
-async function loadShopping(){
- const {data,error}=await db.from('shopping_items').select('*').order('created_at',{ascending:false});
- if(error){
-  setStatus('Erro nas compras: '+error.message);
-  return;
- }
-
- const list=document.getElementById('shoppingList');
- list.replaceChildren();
-
- if(!data.length){
-  list.innerHTML='<p class="empty">A lista de compras está vazia.</p>';
-  return;
- }
-
- data.forEach(item=>{
-  const row=document.createElement('div');
-  row.className='item';
-  const info=document.createElement('div');
-  info.textContent=item.name+' — '+item.quantity;
-  const del=document.createElement('button');
-  del.className='delete';
-  del.textContent='Apagar';
-  del.onclick=()=>deleteShopping(item.id);
-  row.append(info,del);
-  list.append(row);
- });
-}
-
-async function addShopping(){
- const name=document.getElementById('shoppingName').value.trim();
- const quantity=Number(document.getElementById('shoppingQty').value);
-
- if(!name||!quantity||quantity<=0){
-  alert('Indica o produto e uma quantidade válida.');
-  return;
- }
-
- const {error}=await db.from('shopping_items').insert({name,quantity});
- if(error){
-  setStatus('Erro: '+error.message);
-  return;
- }
-
- document.getElementById('shoppingName').value='';
- document.getElementById('shoppingQty').value='1';
- await loadShopping();
- setStatus('Produto adicionado à lista.');
-}
-
-async function deleteShopping(id){
- const {error}=await db.from('shopping_items').delete().eq('id',id);
- if(error){
-  setStatus('Erro: '+error.message);
-  return;
- }
- await loadShopping();
- setStatus('Produto apagado.');
-}
-
-function expiryInfo(date){
- if(!date)return 'Sem data de validade';
- const today=new Date(todayISO()+'T00:00:00');
- const expiry=new Date(date+'T00:00:00');
- const days=Math.round((expiry-today)/86400000);
- if(days<0)return 'EXPIRADO há '+Math.abs(days)+' dia(s)';
- if(days===0)return 'EXPIRA HOJE';
- if(days<=7)return 'Expira dentro de '+days+' dia(s)';
- return 'Validade: '+expiry.toLocaleDateString('pt-PT');
-}
-
-async function loadStock(){
- const {data,error}=await db.from('stock_items').select('*').order('created_at',{ascending:false});
- if(error){
-  setStatus('Erro no stock: '+error.message);
-  return;
- }
-
- const list=document.getElementById('stockList');
- const alerts=document.getElementById('expiryAlerts');
- const lowAlerts=document.getElementById('lowStockAlerts');
- list.replaceChildren();
- alerts.replaceChildren();
- lowAlerts.replaceChildren();
-
- if(!data.length){
-  list.innerHTML='<p class="empty">Ainda não há produtos no stock.</p>';
-  document.getElementById('stockTotal').textContent=money(0);
-  await refreshMovementProducts(data);
-  return;
- }
-
- const expired=data.filter(x=>x.expiry_date&&x.expiry_date<todayISO());
- const soon=data.filter(x=>{
-  if(!x.expiry_date)return false;
-  const days=(new Date(x.expiry_date+'T00:00:00')-new Date(todayISO()+'T00:00:00'))/86400000;
-  return days>=0&&days<=7;
- });
- const low=data.filter(isLowStock);
-
- if(expired.length){
-  const box=document.createElement('div');
-  box.className='alerts expired';
-  box.textContent='⚠️ '+expired.length+' produto(s) expirado(s)!';
-  alerts.append(box);
- }
-
- if(soon.length){
-  const box=document.createElement('div');
-  box.className='alerts';
-  box.textContent='⏰ '+soon.length+' produto(s) a expirar nos próximos 7 dias.';
-  alerts.append(box);
- }
-
- if(low.length){
-  const box=document.createElement('div');
-  box.className='alerts low';
-  box.textContent='⚠️ Atenção: '+low.length+' produto(s) atingiram ou estão abaixo do stock mínimo.';
-  lowAlerts.append(box);
- }
-
- let total=0;
-
- data.forEach(item=>{
-  const price=Number(item.purchase_price||0);
-  const minimum=Number(item.minimum_quantity||0);
-  total+=Number(item.quantity||0)*price;
-
-  const row=document.createElement('div');
-  row.className='item';
-
-  const info=document.createElement('div');
-  info.textContent=item.name+' — '+item.quantity+' '+(item.unit||'unidade');
-
-  const small=document.createElement('small');
-  small.textContent=(item.location||'Despensa')+' · '+expiryInfo(item.expiry_date)+' · '+money(price)+' / unidade';
-  info.append(small);
-
-  const minimumInfo=document.createElement('small');
-  minimumInfo.textContent='Stock mínimo: '+minimum;
-  if(isLowStock(item))minimumInfo.className='low-stock';
-  info.append(minimumInfo);
-
-  if(isLowStock(item)){
-   const warning=document.createElement('small');
-   warning.className='low-stock';
-   warning.textContent='⚠️ Necessita de reposição';
-   info.append(warning);
-  }
-
-  const actions=document.createElement('div');
-  actions.className='stock-actions';
-
-  const edit=document.createElement('button');
-  edit.className='edit';
-  edit.textContent='Editar';
-  edit.onclick=()=>editStock(item.id);
-
-  const del=document.createElement('button');
-  del.className='delete';
-  del.textContent='Apagar';
-  del.onclick=()=>deleteStock(item.id);
-
-  actions.append(edit,del);
-  row.append(info,actions);
-  list.append(row);
- });
-
- document.getElementById('stockTotal').textContent=money(total);
- await refreshMovementProducts(data);
-}
-
-async function refreshMovementProducts(stock){
- const select=document.getElementById('movementProduct');
- select.replaceChildren();
-
- if(!stock.length){
-  select.innerHTML='<option value="">Não existem produtos no stock</option>';
-  return;
- }
-
- const option=document.createElement('option');
- option.value='';
- option.textContent='Escolhe um produto';
- select.append(option);
-
- stock.forEach(item=>{
-  const o=document.createElement('option');
-  o.value=item.id;
-  o.textContent=item.name+' — disponível: '+item.quantity;
-  select.append(o);
- });
-}
-
-async function addStock(){
- const name=document.getElementById('stockName').value.trim();
- const quantity=Number(document.getElementById('stockQty').value);
- const minimum_quantity=Number(document.getElementById('stockMinimum').value||0);
- const location=document.getElementById('stockLocation').value;
- const expiry_date=document.getElementById('expiryDate').value||null;
- const purchase_price=Number(document.getElementById('stockPrice').value||0);
-
- if(!name||!quantity||quantity<=0||minimum_quantity<0||purchase_price<0){
-  alert('Verifica o nome, quantidade, stock mínimo e preço.');
-  return;
- }
-
- const {data,error}=await db.from('stock_items').insert({
-  name,quantity,minimum_quantity,unit:'unidade',location,expiry_date,purchase_price
- }).select().single();
-
- if(error){
-  setStatus('Erro: '+error.message);
-  return;
- }
-
- const movement=await db.from('stock_movements').insert({
-  stock_item_id:data.id,
-  product_name:name,
-  movement_type:'Entrada',
-  quantity
- });
-
- document.getElementById('stockName').value='';
- document.getElementById('stockQty').value='1';
- document.getElementById('stockMinimum').value='0';
- document.getElementById('expiryDate').value='';
- document.getElementById('stockPrice').value='';
-
- await loadStock();
- await loadDashboard();
-
- if(movement.error){
-  setStatus('Produto adicionado, mas não foi possível registar o movimento: '+movement.error.message);
- }else{
-  setStatus('Produto adicionado e entrada registada no histórico.');
- }
-}
-
-let editingStockId=null;
-
-async function editStock(id){
- const {data:item,error}=await db.from('stock_items').select('*').eq('id',id).single();
-
- if(error||!item){
-  setStatus('Não foi possível carregar o produto.');
-  return;
- }
-
- editingStockId=id;
- document.getElementById('editStockName').value=item.name||'';
- document.getElementById('editStockQty').value=item.quantity??0;
- document.getElementById('editStockMinimum').value=item.minimum_quantity??0;
- document.getElementById('editStockLocation').value=item.location||'Despensa';
- document.getElementById('editExpiryDate').value=item.expiry_date||'';
- document.getElementById('editStockPrice').value=item.purchase_price??0;
-
- document.getElementById('editStockForm').hidden=false;
- document.getElementById('editStockForm').scrollIntoView({behavior:'smooth'});
-}
-
-function cancelStockEdit(){
- editingStockId=null;
- document.getElementById('editStockForm').hidden=true;
-}
-
-async function saveStockEdit(){
- if(editingStockId===null)return;
-
- const name=document.getElementById('editStockName').value.trim();
- const quantity=Number(document.getElementById('editStockQty').value);
- const minimum_quantity=Number(document.getElementById('editStockMinimum').value||0);
- const location=document.getElementById('editStockLocation').value;
- const expiry_date=document.getElementById('editExpiryDate').value||null;
- const purchase_price=Number(document.getElementById('editStockPrice').value);
-
- if(!name||!Number.isFinite(quantity)||quantity<0||!Number.isFinite(minimum_quantity)||minimum_quantity<0||!Number.isFinite(purchase_price)||purchase_price<0){
-  alert('Verifica o nome, as quantidades e o preço.');
-  return;
- }
-
- const id=editingStockId;
- const {data:item,error}=await db.from('stock_items').select('*').eq('id',id).single();
-
- if(error||!item){
-  setStatus('Não foi possível encontrar o produto.');
-  return;
- }
-
- const oldQuantity=Number(item.quantity);
- const difference=quantity-oldQuantity;
-
- const changes={
-  name,quantity,minimum_quantity,location,expiry_date,purchase_price,
-  updated_at:new Date().toISOString()
- };
-
- const update=await db.from('stock_items').update(changes).eq('id',id);
-
- if(update.error){
-  setStatus('Erro ao guardar alterações: '+update.error.message);
-  return;
- }
-
- if(difference!==0){
-  const movement=await db.from('stock_movements').insert({
-   stock_item_id:id,
-   product_name:name,
-   movement_type:difference>0?'Ajuste (+)':'Ajuste (-)',
-   quantity:Math.abs(difference)
+function step(p, delta) {
+  run(async () => {
+    const real = await changeQty(p.id, delta);
+    if (real) toast(p.name + (real > 0 ? ': entrou ' : ': saiu ') + num(Math.abs(real)), () => changeQty(p.id, -real));
   });
+}
 
-  if(movement.error){
-   const rollback=await db.from('stock_items').update({
-    name:item.name,
-    quantity:item.quantity,
-    minimum_quantity:item.minimum_quantity??0,
-    location:item.location,
-    expiry_date:item.expiry_date,
-    purchase_price:item.purchase_price,
-    updated_at:item.updated_at
-   }).eq('id',id);
+function shoppingEntries() {
+  const manual = shopping.map(s => ({key:'m' + s.id, id:s.id, name:s.name, quantity:Number(s.quantity), done:s.purchased, why:'Juntado à mão'}));
+  const auto = stock.filter(p => isLow(p) && !shopping.some(s => same(s.name, p.name))).map(p => ({
+    key:'a' + p.id, stockId:p.id, name:p.name, done:ticked.has(p.id),
+    quantity:Math.max(1, Math.ceil(Number(p.minimum_quantity || 0) - Number(p.quantity) + 1)),
+    why:'Entrou sozinho: a acabar'
+  }));
+  return [...auto, ...manual];
+}
 
-   if(rollback.error){
-    setStatus('Erro no histórico e também ao repor os dados. Verifica o stock.');
-   }else{
-    setStatus('Erro no histórico. As alterações foram revertidas.');
-   }
-   return;
+function render() {
+  const exp = stock.filter(expiring).sort((a, b) => a.expiry_date.localeCompare(b.expiry_date));
+  const low = stock.filter(isLow);
+  const entries = shoppingEntries();
+  const names = list => list.slice(0, 3).map(p => p.name).join(', ') + (list.length > 3 ? '...' : '');
+
+  $('nExpiry').textContent = exp.length;
+  $('tExpiry').textContent = names(exp.map(p => ({name:p.name + ' (' + expiryText(p.expiry_date).toLowerCase() + ')'}))) || 'Nada nos próximos 7 dias';
+  $('nLow').textContent = low.length;
+  $('tLow').textContent = names(low) || 'Não falta nada';
+  $('tList').textContent = entries.length + (entries.length === 1 ? ' produto na lista' : ' produtos na lista');
+
+  renderStock();
+  renderShopping(entries);
+  renderExpenses();
+}
+
+function expiryText(date) {
+  const d = daysTo(date);
+  if (d < 0) return 'Expirado';
+  if (d === 0) return 'Expira hoje';
+  if (d <= 7) return 'Expira em ' + d + (d === 1 ? ' dia' : ' dias');
+  return 'Validade: ' + new Date(date + 'T00:00:00').toLocaleDateString('pt-PT');
+}
+
+function renderStock() {
+  $('filters').replaceChildren(...['Tudo', 'Despensa', 'Frigorífico', 'Congelador'].map(f =>
+    el('button', {textContent:f, className:f === filter ? 'on' : '', onclick:() => { filter = f; renderStock(); }})));
+  const term = $('search').value.trim().toLocaleLowerCase('pt');
+  const shown = stock.filter(p => (filter === 'Tudo' || p.location === filter) && p.name.toLocaleLowerCase('pt').includes(term));
+
+  $('stockList').replaceChildren(...shown.map(p => {
+    const notes = [p.location || 'Despensa'];
+    if (Number(p.quantity) === 0) notes.push('Acabou');
+    else if (isLow(p)) notes.push('A acabar');
+    if (p.expiry_date) notes.push(expiryText(p.expiry_date));
+    return el('div', {className:'item'},
+      el('button', {className:'info', title:'Editar', onclick:() => openProduct(p)},
+        el('strong', {textContent:p.name}),
+        el('small', {textContent:notes.join(' · '), className:isLow(p) || expiring(p) ? 'warn' : ''})),
+      el('button', {className:'round', textContent:'−', ariaLabel:'Retirar um ' + p.name, onclick:() => step(p, -1)}),
+      el('strong', {className:'qty', textContent:num(p.quantity)}),
+      el('button', {className:'round fill', textContent:'+', ariaLabel:'Juntar um ' + p.name, onclick:() => step(p, 1)}));
+  }));
+  if (!shown.length) $('stockList').append(empty(stock.length ? 'Nenhum produto encontrado.' : 'A despensa está vazia. Toca em + para começar.'));
+  $('stockTotal').textContent = money(stock.reduce((s, p) => s + Number(p.quantity) * Number(p.purchase_price || 0), 0));
+}
+
+function renderShopping(entries) {
+  $('shopList').replaceChildren(...entries.map(e => {
+    const toggle = () => {
+      if (e.stockId) { ticked.has(e.stockId) ? ticked.delete(e.stockId) : ticked.add(e.stockId); render(); }
+      else run(() => q(db.from('shopping_items').update({purchased:!e.done}).eq('id', e.id)));
+    };
+    const row = el('div', {className:'item' + (e.done ? ' done' : '')},
+      el('button', {className:'tick', textContent:e.done ? '✓' : '', ariaLabel:'Comprado: ' + e.name, ariaPressed:String(e.done), onclick:toggle}),
+      el('button', {className:'info', onclick:toggle}, el('strong', {textContent:e.name}), el('small', {textContent:e.why})),
+      el('span', {textContent:'× ' + num(e.quantity)}));
+    if (!e.stockId) row.append(el('button', {className:'close', textContent:'×', ariaLabel:'Tirar da lista: ' + e.name, onclick:() => {
+      if (confirm('Tirar "' + e.name + '" da lista?')) run(() => q(db.from('shopping_items').delete().eq('id', e.id)));
+    }}));
+    return row;
+  }));
+  if (!entries.length) $('shopList').append(empty('A lista está vazia.'));
+  const done = entries.filter(e => e.done);
+  $('stockUp').hidden = !done.length;
+  $('stockUp').textContent = 'Guardar na despensa (' + done.length + ')';
+}
+
+async function stockUp() {
+  for (const e of shoppingEntries().filter(e => e.done)) {
+    const target = stock.find(p => e.stockId ? p.id === e.stockId : same(p.name, e.name));
+    if (target) await changeQty(target.id, e.quantity);
+    else {
+      const item = await q(db.from('stock_items').insert({name:e.name, quantity:e.quantity}).select().single());
+      await movement(item.id, item.name, 'Entrada', e.quantity);
+    }
+    if (e.stockId) ticked.delete(e.stockId);
+    else await q(db.from('shopping_items').delete().eq('id', e.id));
   }
- }
-
- cancelStockEdit();
- await loadStock();
- await loadDashboard();
- await loadMovements();
- setStatus('Produto atualizado com sucesso.');
+  toast('Compras guardadas na despensa.');
 }
 
-async function deleteStock(id){
- const {error}=await db.from('stock_items').delete().eq('id',id);
- if(error){
-  setStatus('Erro: '+error.message);
-  return;
- }
- await loadStock();
- await loadDashboard();
- setStatus('Produto apagado.');
+function renderExpenses() {
+  const month = expenses.filter(x => (x.purchase_date || '').startsWith(todayISO().slice(0, 7)));
+  const total = money(month.reduce((s, x) => s + Number(x.amount), 0));
+  $('homeMonth').textContent = total;
+  $('monthTotal').textContent = total;
+
+  const cats = {};
+  month.forEach(x => cats[x.category || 'Outros'] = (cats[x.category || 'Outros'] || 0) + Number(x.amount));
+  const max = Math.max(...Object.values(cats), 1);
+  $('chart').replaceChildren(...Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([name, value]) => {
+    const bar = el('div', {className:'bar'});
+    bar.style.width = value / max * 100 + '%';
+    return el('div', {}, el('div', {className:'between'}, el('span', {textContent:name}), el('strong', {textContent:money(value)})), bar);
+  }));
+
+  $('expenseList').replaceChildren(...expenses.map(x => el('div', {className:'item'},
+    el('div', {className:'info'}, el('strong', {textContent:x.description}),
+      el('small', {textContent:(x.category || 'Outros') + ' · ' + (x.purchase_date ? new Date(x.purchase_date + 'T00:00:00').toLocaleDateString('pt-PT') : 'Sem data')})),
+    el('strong', {textContent:money(x.amount)}),
+    el('button', {className:'close', textContent:'×', ariaLabel:'Apagar despesa: ' + x.description, onclick:() => {
+      if (confirm('Apagar a despesa "' + x.description + '"?')) run(() => q(db.from('expenses').delete().eq('id', x.id)));
+    }}))));
+  if (!expenses.length) $('expenseList').append(empty('Ainda não há despesas. Toca em + para registar.'));
 }
 
-async function addMovement(){
- const id=document.getElementById('movementProduct').value;
- const quantity=Number(document.getElementById('movementQty').value);
-
- if(!id||!quantity||quantity<=0){
-  alert('Escolhe um produto e indica uma quantidade válida.');
-  return;
- }
-
- const {data:item,error}=await db.from('stock_items').select('*').eq('id',id).single();
-
- if(error||!item){
-  setStatus('Não foi possível encontrar o produto.');
-  return;
- }
-
- if(quantity>Number(item.quantity)){
-  alert('Não há quantidade suficiente no stock. Disponível: '+item.quantity);
-  return;
- }
-
- const newQuantity=Number(item.quantity)-quantity;
-
- const update=await db.from('stock_items').update({
-  quantity:newQuantity,
-  updated_at:new Date().toISOString()
- }).eq('id',id);
-
- if(update.error){
-  setStatus('Erro ao atualizar stock: '+update.error.message);
-  return;
- }
-
- const movement=await db.from('stock_movements').insert({
-  stock_item_id:item.id,
-  product_name:item.name,
-  movement_type:'Saída',
-  quantity
- });
-
- if(movement.error){
-  await db.from('stock_items').update({quantity:item.quantity}).eq('id',id);
-  setStatus('Não foi possível guardar o movimento. A quantidade foi reposta. '+movement.error.message);
-  return;
- }
-
- document.getElementById('movementQty').value='1';
- await loadStock();
- await loadDashboard();
- await loadMovements();
- setStatus('Saída registada e stock atualizado.');
+async function renderHistory() {
+  const rows = await q(db.from('stock_movements').select('*').order('created_at', {ascending:false}).limit(100));
+  $('movementList').replaceChildren(...rows.map(m => el('div', {className:'item'},
+    el('div', {className:'info'}, el('strong', {textContent:m.product_name}),
+      el('small', {textContent:new Date(m.created_at).toLocaleString('pt-PT')})),
+    el('span', {textContent:m.movement_type + ' ' + num(m.quantity)}))));
+  if (!rows.length) $('movementList').append(empty('Ainda não há movimentos.'));
 }
 
-async function loadMovements(){
- const {data,error}=await db.from('stock_movements').select('*').order('created_at',{ascending:false}).limit(100);
- const list=document.getElementById('movementList');
- list.replaceChildren();
-
- if(error){
-  list.innerHTML='<p class="empty">Erro ao carregar histórico: '+error.message+'</p>';
-  return;
- }
-
- if(!data.length){
-  list.innerHTML='<p class="empty">Ainda não existem movimentos registados.</p>';
-  return;
- }
-
- data.forEach(item=>{
-  const row=document.createElement('div');
-  row.className='item';
-
-  const info=document.createElement('div');
-  info.textContent=item.product_name+' — '+item.quantity;
-
-  const small=document.createElement('small');
-  small.textContent=new Date(item.created_at).toLocaleString('pt-PT');
-
-  const type=document.createElement('div');
-  type.className=(item.movement_type==='Entrada'||item.movement_type==='Ajuste (+)')?'movement-in':'movement-out';
-  type.textContent=item.movement_type;
-
-  info.append(small);
-  row.append(info,type);
-  list.append(row);
- });
+function show(name) {
+  screen = name;
+  document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== name);
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === name));
+  $('fab').hidden = name === 'lista' || name === 'historico';
+  window.scrollTo(0, 0);
+  if (name === 'historico') renderHistory().catch(e => toast(e.message));
 }
 
-async function loadExpenses(){
- const {data,error}=await db.from('expenses').select('*').order('purchase_date',{ascending:false});
-
- if(error){
-  setStatus('Erro nas despesas: '+error.message);
-  return;
- }
-
- const list=document.getElementById('expenseList');
- list.replaceChildren();
- let total=0;
-
- data.forEach(item=>{
-  total+=Number(item.amount);
-
-  const row=document.createElement('div');
-  row.className='item';
-
-  const info=document.createElement('div');
-  info.textContent=item.description+' — '+money(item.amount);
-
-  const small=document.createElement('small');
-  small.textContent=(item.category||'Mercearia')+' · '+(item.purchase_date||'Sem data');
-  info.append(small);
-
-  const del=document.createElement('button');
-  del.className='delete';
-  del.textContent='Apagar';
-  del.onclick=()=>deleteExpense(item.id);
-
-  row.append(info,del);
-  list.append(row);
- });
-
- if(!data.length){
-  list.innerHTML='<p class="empty">Ainda não há despesas registadas.</p>';
- }
-
- document.getElementById('expenseTotal').textContent=money(total);
+function openProduct(p) {
+  editing = p || null;
+  $('productForm').reset();
+  $('productTitle').textContent = p ? 'Editar produto' : 'Adicionar produto';
+  $('pDelete').hidden = !p;
+  $('pMore').open = !!p;
+  if (p) {
+    $('pName').value = p.name;
+    $('pQty').value = p.quantity;
+    $('pPlace').value = p.location || 'Despensa';
+    $('pExpiry').value = p.expiry_date || '';
+    $('pPrice').value = p.purchase_price ?? '';
+    $('pMin').value = p.minimum_quantity ?? 0;
+  }
+  $('productDialog').showModal();
 }
 
-async function addExpense(){
- const description=document.getElementById('expenseDescription').value.trim();
- const amount=Number(document.getElementById('expenseAmount').value);
- const category=document.getElementById('expenseCategory').value;
- const purchase_date=document.getElementById('expenseDate').value||todayISO();
-
- if(!description||!amount||amount<=0){
-  alert('Indica uma descrição e um valor válido.');
-  return;
- }
-
- const {error}=await db.from('expenses').insert({
-  description,amount,category,purchase_date
- });
-
- if(error){
-  setStatus('Erro: '+error.message);
-  return;
- }
-
- document.getElementById('expenseDescription').value='';
- document.getElementById('expenseAmount').value='';
- document.getElementById('expenseDate').value='';
-
- await loadExpenses();
- await loadDashboard();
- setStatus('Despesa registada.');
+async function saveProduct() {
+  const item = {
+    name:$('pName').value.trim(), quantity:round($('pQty').value), location:$('pPlace').value,
+    expiry_date:$('pExpiry').value || null, purchase_price:Number($('pPrice').value || 0),
+    minimum_quantity:Number($('pMin').value || 0)
+  };
+  if (!item.name) throw new Error('falta o nome do produto');
+  if (editing) {
+    const diff = round(item.quantity - Number(editing.quantity));
+    if (!diff) delete item.quantity; // não desfazer alterações feitas noutro telemóvel
+    await q(db.from('stock_items').update({...item, updated_at:new Date().toISOString()}).eq('id', editing.id));
+    if (diff) await movement(editing.id, item.name, diff > 0 ? 'Ajuste (+)' : 'Ajuste (-)', Math.abs(diff));
+  } else {
+    const saved = await q(db.from('stock_items').insert({...item, unit:'unidade'}).select().single());
+    await movement(saved.id, saved.name, 'Entrada', saved.quantity);
+  }
+  $('productDialog').close();
+  toast('Guardado.');
 }
 
-async function deleteExpense(id){
- const {error}=await db.from('expenses').delete().eq('id',id);
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+document.querySelectorAll('.close').forEach(b => { if (b.closest('dialog')) b.onclick = () => b.closest('dialog').close(); });
+$('search').oninput = renderStock;
+$('quickAdd').onclick = () => openProduct();
+$('fab').onclick = () => {
+  if (screen !== 'despesas') return openProduct();
+  $('expenseForm').reset();
+  $('eDate').value = todayISO();
+  $('expenseDialog').showModal();
+};
+$('productForm').onsubmit = e => { e.preventDefault(); run(saveProduct); };
+$('pDelete').onclick = () => {
+  if (!editing || !confirm('Apagar "' + editing.name + '" da despensa?')) return;
+  const id = editing.id;
+  $('productDialog').close();
+  run(() => q(db.from('stock_items').delete().eq('id', id)));
+};
+$('expenseForm').onsubmit = e => {
+  e.preventDefault();
+  run(async () => {
+    await q(db.from('expenses').insert({description:$('eDesc').value.trim(), amount:Number($('eAmount').value), category:$('eCat').value, purchase_date:$('eDate').value}));
+    $('expenseDialog').close();
+    toast('Despesa registada.');
+  });
+};
+$('shopForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('shopName').value.trim();
+  if (!name) return;
+  run(async () => {
+    await q(db.from('shopping_items').insert({name, quantity:1}));
+    $('shopName').value = '';
+  });
+};
+$('stockUp').onclick = () => run(stockUp);
 
- if(error){
-  setStatus('Erro: '+error.message);
-  return;
- }
-
- await loadExpenses();
- await loadDashboard();
- setStatus('Despesa apagada.');
+async function enter(session) {
+  $('login').hidden = !!session;
+  $('app').hidden = !session;
+  document.body.classList.toggle('auth', !session);
+  if (!session) return;
+  const member = await db.from('membros_familia').select('user_id');
+  // Se a tabela ainda não existir, a segurança nova ainda não foi ativada.
+  if (!member.error && !member.data.length) {
+    $('loginError').textContent = 'Esta conta ainda não foi adicionada à família.';
+    await db.auth.signOut();
+    return enter(null);
+  }
+  show('inicio');
+  run(async () => {});
 }
 
-async function startApp(){
- document.getElementById('expenseDate').value=todayISO();
- await loadShopping();
- await loadStock();
- await loadExpenses();
- await loadDashboard();
- await loadMovements();
- setStatus('Mercearia pronta.');
-}
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  $('loginError').textContent = '';
+  const {data, error} = await db.auth.signInWithPassword({email:$('email').value.trim(), password:$('password').value});
+  if (error) $('loginError').textContent = 'Email ou palavra-passe incorretos, ou sem ligação.';
+  else enter(data.session);
+};
+$('logout').onclick = async () => { await db.auth.signOut(); location.reload(); };
 
-startApp();
+// Ao voltar à app, atualizar com o que a família entretanto mudou.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('app').hidden) run(async () => {}); });
+
+db.auth.getSession().then(({data}) => enter(data.session));
