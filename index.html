@@ -1,278 +1,116 @@
-
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="pt-PT">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#142f28">
-<title>Minha Mercearia — A despensa da nossa casa</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<title>Minha Mercearia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
-<header class="app-header">
-  <div class="brand">
-    <div class="brand-mark">M.</div>
-    <div>
-      <span class="brand-name">MINHA MERCEARIA</span>
-      <span class="brand-caption">A DESPENSA DA NOSSA CASA</span>
-    </div>
-  </div>
-  <div class="header-edition">CASA · 2026</div>
-</header>
-
-<main class="app-main">
-
-<section id="painel" class="panel home-panel">
-  <div class="welcome">
-    <p class="eyebrow">BEM-VINDO À SUA DESPENSA</p>
-    <h1>A casa, em<br><em>perfeita harmonia.</em></h1>
-    <p class="welcome-copy">Tudo o que temos. Tudo o que precisamos. Tudo no seu lugar.</p>
-  </div>
-
-  <div class="home-actions">
-    <button class="action-card receipt-card" type="button" onclick="showTab('compras')">
-      <span class="action-icon">↗</span>
-      <span class="action-label">PRIMEIRO ACESSO</span>
-      <strong>Fotografar<br>uma fatura</strong>
-      <small>Preparar a entrada de uma compra</small>
-      <span class="action-arrow">→</span>
-    </button>
-
-    <button class="action-card stock-card" type="button" onclick="showTab('stock')">
-      <span class="action-icon">⌂</span>
-      <span class="action-label">A NOSSA DESPENSA</span>
-      <strong>Consultar<br>o stock</strong>
-      <small>Produtos, quantidades e validades</small>
-      <span class="action-arrow">→</span>
-    </button>
-  </div>
-
-  <div class="home-summary">
-    <div class="summary-heading">
-      <div>
-        <p class="eyebrow">VISÃO GERAL</p>
-        <h2>A despensa hoje.</h2>
-      </div>
-      <span class="live-indicator">● ATUALIZADO</span>
-    </div>
-
-    <div class="summary-grid">
-      <div class="summary-item">
-        <span>VALOR EM STOCK</span>
-        <strong id="dashStock">0,00 €</strong>
-      </div>
-      <div class="summary-item">
-        <span>PRODUTOS</span>
-        <strong id="dashProducts">0</strong>
-      </div>
-      <div class="summary-item">
-        <span>A REPOR</span>
-        <strong id="dashLow">0</strong>
-      </div>
-      <div class="summary-item">
-        <span>VALIDADES PRÓXIMAS</span>
-        <strong id="dashSoon">0</strong>
-      </div>
-      <div class="summary-item">
-        <span>EXPIRADOS</span>
-        <strong id="dashExpired">0</strong>
-      </div>
-      <div class="summary-item">
-        <span>DESPESAS DO MÊS</span>
-        <strong id="dashExpenses">0,00 €</strong>
-      </div>
-    </div>
-  </div>
-
-  <div class="home-lower">
-    <div>
-      <p class="eyebrow">ORGANIZAÇÃO COM CUIDADO</p>
-      <p class="home-quote">“Uma casa bem cuidada começa nas pequenas coisas.”</p>
-    </div>
-    <div class="home-symbol">✳</div>
-  </div>
-
-  <div id="dashboardChart" hidden></div>
+<section id="login" hidden>
+  <div class="mark">M.</div>
+  <h1>Minha Mercearia</h1>
+  <p>Só a família entra. A sessão fica iniciada neste telemóvel.</p>
+  <form id="loginForm">
+    <label>Email<input id="email" type="email" autocomplete="username" required></label>
+    <label>Palavra-passe<input id="password" type="password" autocomplete="current-password" required></label>
+    <p id="loginError" role="alert"></p>
+    <button class="btn gold">Entrar</button>
+  </form>
 </section>
 
-<nav class="main-nav">
-  <button id="tabPainel" class="active" onclick="showTab('painel')">Início</button>
-  <button id="tabCompras" onclick="showTab('compras')">Compras</button>
-  <button id="tabStock" onclick="showTab('stock')">Stock</button>
-  <button id="tabDespesas" onclick="showTab('despesas')">Despesas</button>
-  <button id="tabMovimentos" onclick="showTab('movimentos')">Movimentos</button>
-</nav>
+<div id="app" hidden>
+  <main>
+    <section id="inicio" class="screen">
+      <header class="hero"><span>Minha Mercearia</span><h1>A nossa casa hoje</h1></header>
+      <h2>Precisa de atenção</h2>
+      <button class="card alert" data-go="despensa"><b id="nExpiry">0</b><span><strong>A passar da validade</strong><small id="tExpiry"></small></span></button>
+      <button class="card alert" data-go="lista"><b id="nLow">0</b><span><strong>A acabar</strong><small id="tLow"></small></span></button>
+      <h2>Ações rápidas</h2>
+      <div class="two">
+        <button class="tile dark" id="quickAdd"><strong>Adicionar produto</strong><small>Entrada na despensa</small></button>
+        <button class="tile sand" data-go="lista"><strong>Ir às compras</strong><small id="tList"></small></button>
+      </div>
+      <button class="card between" data-go="despesas"><span>Gasto este mês</span><strong id="homeMonth">0,00 €</strong></button>
+      <button class="link" id="logout">Terminar sessão</button>
+    </section>
 
-<section id="compras" class="panel secondary-panel" hidden>
-  <div class="section-heading">
-    <div>
-      <p class="eyebrow">O QUE PRECISAMOS</p>
-      <h2>Lista de compras.</h2>
-    </div>
-    <span class="section-number">01</span>
-  </div>
+    <section id="despensa" class="screen" hidden>
+      <h1>Despensa</h1>
+      <input id="search" type="search" placeholder="Procurar produto" aria-label="Procurar produto">
+      <div class="chips" id="filters"></div>
+      <div id="stockList" class="list"></div>
+      <p class="total">Valor estimado: <strong id="stockTotal">0,00 €</strong></p>
+      <button class="link" data-go="historico">Ver histórico de entradas e saídas</button>
+    </section>
 
-  <div class="receipt-intro">
-    <span class="receipt-symbol">↗</span>
-    <div>
-      <h3>As compras da nossa casa</h3>
-      <p>A lista de compras mantém tudo o que precisamos de trazer para casa.</p>
-    </div>
-  </div>
+    <section id="lista" class="screen" hidden>
+      <h1>Lista de compras</h1>
+      <form id="shopForm" class="row">
+        <input id="shopName" placeholder="Juntar à lista..." aria-label="Juntar à lista" required>
+        <button class="square" aria-label="Juntar">+</button>
+      </form>
+      <div id="shopList" class="list"></div>
+      <button class="btn" id="stockUp" hidden></button>
+    </section>
 
-  <div class="form-editorial">
-    <label for="shoppingName">NOME DO PRODUTO</label>
-    <input id="shoppingName" placeholder="Ex.: Azeite, arroz, leite...">
-    <label for="shoppingQty">QUANTIDADE</label>
-    <input id="shoppingQty" type="number" min="0.1" step="0.1" value="1">
-    <button class="add" onclick="addShopping()">+ ADICIONAR À LISTA</button>
-  </div>
+    <section id="despesas" class="screen" hidden>
+      <h1>Despesas</h1>
+      <div class="card between static"><span>Este mês</span><strong id="monthTotal">0,00 €</strong></div>
+      <div id="chart"></div>
+      <div id="expenseList" class="list"></div>
+    </section>
 
-  <div class="section-divider">A NOSSA PRÓXIMA COMPRA</div>
-  <div id="shoppingList"></div>
-</section>
+    <section id="historico" class="screen" hidden>
+      <h1>Histórico</h1>
+      <div id="movementList" class="list"></div>
+    </section>
+  </main>
 
-<section id="stock" class="panel secondary-panel" hidden>
-  <div class="section-heading">
-    <div>
-      <p class="eyebrow">O QUE TEMOS EM CASA</p>
-      <h2>A nossa despensa.</h2>
-    </div>
-    <span class="section-number">02</span>
-  </div>
+  <button id="fab" aria-label="Adicionar">+</button>
+  <nav>
+    <button data-go="inicio">Início</button>
+    <button data-go="despensa">Despensa</button>
+    <button data-go="lista">Lista</button>
+    <button data-go="despesas">Despesas</button>
+  </nav>
+</div>
 
-  <div class="stock-value-banner">
-    <span>VALOR ESTIMADO DO STOCK</span>
-    <strong id="stockTotal">0,00 €</strong>
-  </div>
+<dialog id="productDialog">
+  <form id="productForm">
+    <div class="between"><h2 id="productTitle">Adicionar produto</h2><button type="button" class="close" aria-label="Fechar">×</button></div>
+    <label>Nome<input id="pName" placeholder="Ex.: Leite meio-gordo" required></label>
+    <label>Quantidade<input id="pQty" type="number" inputmode="decimal" min="0" step="any" value="1" required></label>
+    <label>Onde guardar<select id="pPlace"><option>Despensa</option><option>Frigorífico</option><option>Congelador</option></select></label>
+    <details id="pMore">
+      <summary>Mais detalhes (validade, preço)</summary>
+      <label>Validade<input id="pExpiry" type="date"></label>
+      <label>Preço por unidade (€)<input id="pPrice" type="number" inputmode="decimal" min="0" step="any"></label>
+      <label>Avisar quando houver<input id="pMin" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+    </details>
+    <button class="btn">Guardar</button>
+    <button type="button" class="link danger" id="pDelete">Apagar produto</button>
+  </form>
+</dialog>
 
-  <div class="form-editorial">
-    <p class="form-kicker">NOVA ENTRADA NA DESPENSA</p>
-    <label for="stockName">NOME DO PRODUTO</label>
-    <input id="stockName" placeholder="Ex.: Arroz, azeite, farinha...">
-    <label for="stockQty">QUANTIDADE ATUAL</label>
-    <input id="stockQty" type="number" min="0.1" step="0.1" value="1">
-    <label for="stockMinimum">QUANTIDADE MÍNIMA · ALERTA</label>
-    <input id="stockMinimum" type="number" min="0" step="0.1" value="0">
-    <label for="stockLocation">ONDE GUARDAMOS?</label>
-    <select id="stockLocation">
-      <option>Despensa</option>
-      <option>Frigorífico</option>
-      <option>Congelador</option>
-    </select>
-    <label for="expiryDate">DATA DE VALIDADE</label>
-    <input id="expiryDate" type="date">
-    <label for="stockPrice">PREÇO DE COMPRA POR UNIDADE (€)</label>
-    <input id="stockPrice" type="number" min="0" step="0.01" placeholder="Ex.: 1.50">
-    <button class="add" onclick="addStock()">+ GUARDAR NA DESPENSA</button>
-  </div>
+<dialog id="expenseDialog">
+  <form id="expenseForm">
+    <div class="between"><h2>Registar despesa</h2><button type="button" class="close" aria-label="Fechar">×</button></div>
+    <label>Descrição<input id="eDesc" required></label>
+    <label>Valor (€)<input id="eAmount" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>
+    <label>Categoria<select id="eCat"><option>Mercearia</option><option>Limpeza</option><option>Bebidas</option><option>Frutas e legumes</option><option>Outros</option></select></label>
+    <label>Data<input id="eDate" type="date" required></label>
+    <button class="btn">Guardar</button>
+  </form>
+</dialog>
 
-  <div class="section-divider">ATENÇÃO À DESPENSA</div>
-  <div id="expiryAlerts"></div>
-  <div id="lowStockAlerts"></div>
-
-  <div id="editStockForm" class="panel" hidden>
-    <p class="eyebrow">ALTERAR REGISTO</p>
-    <h2>Editar produto</h2>
-    <label for="editStockName">Nome do produto</label>
-    <input id="editStockName" placeholder="Nome do produto">
-    <label for="editStockQty">Quantidade</label>
-    <input id="editStockQty" type="number" min="0" step="0.1">
-    <label for="editStockMinimum">Quantidade mínima</label>
-    <input id="editStockMinimum" type="number" min="0" step="0.1">
-    <label for="editStockLocation">Localização</label>
-    <select id="editStockLocation">
-      <option>Despensa</option>
-      <option>Frigorífico</option>
-      <option>Congelador</option>
-    </select>
-    <label for="editExpiryDate">Data de validade</label>
-    <input id="editExpiryDate" type="date">
-    <label for="editStockPrice">Preço de compra por unidade (€)</label>
-    <input id="editStockPrice" type="number" min="0" step="0.01">
-    <button class="add" onclick="saveStockEdit()">GUARDAR ALTERAÇÕES</button>
-    <button class="cancel-button" onclick="cancelStockEdit()">CANCELAR</button>
-  </div>
-
-  <div class="section-divider">CATÁLOGO DA NOSSA DESPENSA</div>
-  <div id="stockList"></div>
-</section>
-
-<section id="despesas" class="panel secondary-panel" hidden>
-  <div class="section-heading">
-    <div>
-      <p class="eyebrow">CONTAS DA CASA</p>
-      <h2>As despesas.</h2>
-    </div>
-    <span class="section-number">03</span>
-  </div>
-
-  <div class="form-editorial">
-    <label for="expenseDescription">DESCRIÇÃO</label>
-    <input id="expenseDescription" placeholder="Descrição da despesa">
-    <label for="expenseAmount">VALOR (€)</label>
-    <input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="Ex.: 25.50">
-    <label for="expenseCategory">CATEGORIA</label>
-    <select id="expenseCategory">
-      <option>Mercearia</option>
-      <option>Limpeza</option>
-      <option>Bebidas</option>
-      <option>Frutas e legumes</option>
-      <option>Outros</option>
-    </select>
-    <label for="expenseDate">DATA DA DESPESA</label>
-    <input id="expenseDate" type="date">
-    <button class="add" onclick="addExpense()">+ REGISTAR DESPESA</button>
-  </div>
-
-  <div class="expense-summary">
-    <span>TOTAL DE DESPESAS</span>
-    <strong id="expenseTotal">0,00 €</strong>
-  </div>
-  <div class="section-divider">HISTÓRICO DE DESPESAS</div>
-  <div id="expenseList"></div>
-</section>
-
-<section id="movimentos" class="panel secondary-panel" hidden>
-  <div class="section-heading">
-    <div>
-      <p class="eyebrow">ENTRADAS E SAÍDAS</p>
-      <h2>Movimentos.</h2>
-    </div>
-    <span class="section-number">04</span>
-  </div>
-
-  <div class="form-editorial">
-    <label for="movementProduct">ESCOLHER PRODUTO</label>
-    <select id="movementProduct">
-      <option value="">A carregar produtos...</option>
-    </select>
-    <label for="movementQty">QUANTIDADE A RETIRAR</label>
-    <input id="movementQty" type="number" min="0.1" step="0.1" value="1">
-    <button class="add" onclick="addMovement()">− REGISTAR SAÍDA</button>
-  </div>
-
-  <p class="movement-note">As entradas são registadas automaticamente quando adicionas produtos ao stock.</p>
-  <div class="section-divider">HISTÓRICO DE MOVIMENTOS</div>
-  <div id="movementList">
-    <p class="empty">A carregar histórico...</p>
-  </div>
-</section>
-
-<footer class="site-footer">
-  <div class="footer-mark">M.</div>
-  <p>MINHA MERCEARIA</p>
-  <span>A DESPENSA DA NOSSA CASA</span>
-</footer>
-
-<p id="status">A ligar à mercearia...</p>
-</main>
-
+<div id="toast" role="status" hidden></div>
 <script src="script.js"></script>
 </body>
 </html>
