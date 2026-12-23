@@ -1006,3 +1006,25 @@ dialog .chips.quick button:active{border-color:#8A9B82;background:#EDF1EA;color:
 .hero-signature{border:0;transform:none;overflow:hidden;border-radius:26px}
 .hero-signature img{display:block;width:100%;height:100%;object-fit:contain}
 @media(max-width:760px){.hero-signature{border-radius:18px}}
+
+
+/* DESPESAS — LOGÓTIPO ALINHADO E CONTIDO NO CARTÃO */
+.expenses-intro-mark{
+  width:76px;height:76px;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  padding:5px;box-sizing:border-box;
+  border:1px solid rgba(194,168,117,.48);
+  border-radius:22px;background:#FCFBF9;
+  color:inherit;font:inherit;transform:none;
+  overflow:hidden;
+}
+.expenses-intro-mark img{
+  display:block;width:100%;height:100%;
+  object-fit:contain;border-radius:16px;
+}
+@media(max-width:760px){
+  .expenses-intro-mark{width:60px;height:60px;border-radius:18px;padding:4px}
+}
+@media(max-width:420px){
+  .expenses-intro-mark{width:52px;height:52px;border-radius:15px}
+}
