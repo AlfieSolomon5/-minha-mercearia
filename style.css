@@ -236,3 +236,246 @@ summary{min-height:48px;color:#4A7C59;font-weight:600}
   dialog{width:100%;max-height:92dvh;margin:auto 0 0;border-radius:26px 26px 0 0;padding:23px 18px calc(22px + env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* =========================================================
+   REFINAMENTO PREMIUM — EDIÇÃO ATELIER
+   Camada exclusivamente visual. Não altera comportamentos.
+========================================================= */
+:root{
+  --ink:#20231F;
+  --muted:#77736A;
+  --cream:#F6F3EC;
+  --paper:#FFFEFB;
+  --sand:#ECE7DC;
+  --line:#E4DED2;
+  --forest:#20392D;
+  --green:#4A7C59;
+  --copper:#C96B49;
+  --brick:#B83A3A;
+  --gold:#C2A875;
+  --serif:'Fraunces',Georgia,serif;
+  --sans:'DM Sans',Arial,sans-serif;
+}
+body{
+  background:
+    radial-gradient(ellipse at 12% 2%,rgba(194,168,117,.075),transparent 30rem),
+    var(--cream);
+  letter-spacing:-.008em;
+}
+#app{background:transparent}
+main{padding-top:clamp(34px,5vw,66px)}
+.screen{gap:25px}
+.screen>h1{letter-spacing:-.055em}
+.screen>h2{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  font:500 1.5rem/1.1 var(--serif);
+  letter-spacing:-.035em;
+}
+.screen>h2:after{
+  content:"";
+  height:1px;
+  flex:1;
+  background:linear-gradient(90deg,var(--line),transparent);
+}
+.hero{
+  min-height:310px;
+  padding:clamp(28px,5vw,52px);
+  border:1px solid rgba(232,217,185,.12);
+  background:
+    radial-gradient(ellipse at 84% 18%,rgba(194,168,117,.16),transparent 32%),
+    linear-gradient(132deg,#20392D 0%,#294536 58%,#1D3328 100%);
+  box-shadow:0 22px 60px rgba(32,57,45,.11);
+}
+.hero>span{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  color:#D9C49A;
+  letter-spacing:.2em;
+}
+.hero>span:before{
+  content:"";
+  display:inline-block;
+  width:22px;
+  height:1px;
+  background:#C2A875;
+}
+.hero h1{
+  max-width:700px;
+  font-size:clamp(2.7rem,7vw,4.8rem);
+  line-height:.99;
+  letter-spacing:-.065em;
+}
+.hero p{
+  max-width:430px;
+  margin-top:18px;
+  font-size:.96rem;
+  line-height:1.7;
+  color:rgba(255,254,251,.72);
+}
+.card,.tile{
+  box-shadow:0 3px 14px rgba(39,35,27,.025);
+  transition:transform .24s ease,border-color .24s ease,background .24s ease,box-shadow .24s ease;
+}
+.card:hover,.tile:hover{
+  transform:translateY(-2px);
+  box-shadow:0 12px 30px rgba(39,35,27,.055);
+}
+.card.alert{
+  border-color:rgba(201,107,73,.15);
+  background:linear-gradient(110deg,#FFFEFB,#FBF8F2);
+}
+.alert b{
+  background:#F5E9DF;
+  color:#BD6345;
+  box-shadow:inset 0 0 0 1px rgba(201,107,73,.07);
+}
+.two{gap:16px}
+.tile{
+  position:relative;
+  overflow:hidden;
+  min-height:158px;
+  padding:23px;
+}
+.tile:after{
+  content:"";
+  position:absolute;
+  right:-22px;
+  bottom:-42px;
+  width:112px;
+  height:112px;
+  border:1px solid currentColor;
+  border-radius:48% 52% 44% 56%;
+  opacity:.08;
+  transform:rotate(28deg);
+  pointer-events:none;
+}
+.tile strong{
+  max-width:220px;
+  font-size:1.48rem;
+  line-height:1.08;
+}
+.tile small{max-width:210px;line-height:1.55}
+.tile.dark{
+  background:linear-gradient(145deg,#294838,#20392D);
+  box-shadow:0 12px 28px rgba(32,57,45,.12);
+}
+.tile.dark:after{color:#E8D9B9}
+.tile.sand{
+  background:linear-gradient(145deg,#F0ECE3,#E8E2D6);
+}
+.tile.sand:after{color:#8D8069}
+.btn{
+  box-shadow:0 7px 18px rgba(32,57,45,.13);
+  letter-spacing:.025em;
+}
+.btn:hover{box-shadow:0 10px 24px rgba(32,57,45,.18);transform:translateY(-1px)}
+.btn.gold{box-shadow:0 7px 18px rgba(194,168,117,.17)}
+.chips button{
+  min-height:40px;
+  padding-inline:17px;
+  letter-spacing:.005em;
+}
+.chips button.on{
+  box-shadow:0 4px 12px rgba(32,57,45,.13);
+}
+.list{border-top-color:#DCD5C9}
+.item{
+  min-height:80px;
+  padding:16px 10px;
+  transition:background .2s ease,padding .2s ease;
+}
+.item:hover{padding-left:14px;background:rgba(236,231,220,.48)}
+.item .info strong{letter-spacing:-.015em}
+.item .info small{font-size:.77rem}
+.round{
+  width:44px;
+  height:44px;
+  background:rgba(255,254,251,.78);
+  box-shadow:0 2px 8px rgba(39,35,27,.035);
+}
+.round.fill{box-shadow:0 4px 12px rgba(32,57,45,.13)}
+.tick{background:#FFFEFB}
+.done .tick{background:#4A7C59}
+#search{min-height:54px;padding-left:20px;border-color:#DED8CC;box-shadow:0 3px 12px rgba(39,35,27,.025)}
+#homeMonth,#monthTotal{color:#3E6D4D}
+#monthTotal{font-size:2rem}
+.total{padding-top:18px;border-top:1px solid var(--line)}
+.total strong{font-size:1.08rem}
+#chart{padding:22px 0}
+.bar{background:linear-gradient(90deg,#4A7C59,#80A17E)}
+nav{
+  padding:7px;
+  border:1px solid rgba(255,255,255,.13);
+  background:rgba(29,34,29,.97);
+  box-shadow:0 18px 48px rgba(20,25,21,.24),0 2px 8px rgba(20,25,21,.12);
+  backdrop-filter:blur(18px);
+}
+nav button{letter-spacing:.015em}
+nav button.on{
+  background:linear-gradient(180deg,#FFFEFB,#F0ECE3);
+  color:#20392D;
+}
+#fab{
+  width:60px;
+  height:60px;
+  border:1px solid rgba(255,255,255,.22);
+  background:linear-gradient(145deg,#D77A56,#BD5C3C);
+  box-shadow:0 10px 26px rgba(190,91,58,.28),inset 0 1px rgba(255,255,255,.2);
+}
+#fab:hover{box-shadow:0 14px 30px rgba(190,91,58,.34)}
+dialog{
+  border-color:rgba(194,168,117,.25);
+  box-shadow:0 24px 80px rgba(25,28,24,.18);
+}
+dialog h2{font-size:2rem}
+dialog form{gap:18px}
+.close{box-shadow:inset 0 0 0 1px rgba(32,35,31,.035)}
+#toast{
+  border:1px solid rgba(255,255,255,.1);
+  background:rgba(29,34,29,.97);
+  backdrop-filter:blur(16px);
+}
+#scanVideo{box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+#login{
+  max-width:470px;
+  padding:42px 30px;
+}
+#login .mark{
+  width:68px;height:68px;
+  border-radius:22px;
+  box-shadow:0 8px 26px rgba(0,0,0,.12);
+}
+#login h1{font-size:3.2rem;line-height:1}
+#login p{line-height:1.7}
+#login .btn{margin-top:5px}
+@media(min-width:760px){
+  main{padding-bottom:170px}
+  #inicio{gap:22px 28px}
+  #inicio .hero{min-height:370px;padding:52px}
+  #inicio>.alert{min-height:112px}
+  .tile{min-height:176px;padding:26px}
+  .screen{gap:27px}
+}
+@media(max-width:520px){
+  main{padding-top:20px}
+  .hero{min-height:260px;padding:27px 24px;border-radius:26px}
+  .hero h1{font-size:2.85rem}
+  .hero p{font-size:.9rem}
+  .screen{gap:19px}
+  .screen>h1{font-size:2.7rem}
+  .screen>h2{font-size:1.4rem}
+  .tile{min-height:136px;padding:18px;border-radius:22px}
+  .tile strong{font-size:1.25rem}
+  .card{border-radius:20px}
+  .item{min-height:76px}
+  nav{padding:6px}
+  nav button{font-size:.7rem}
+  #fab{width:56px;height:56px}
+}
+@media(prefers-reduced-motion:reduce){
+  .card,.tile,.item,.btn,nav button,#fab{transition:none!important}
+}
