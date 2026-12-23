@@ -14,7 +14,7 @@ const expiring = p => p.expiry_date && Number(p.quantity) > 0 && daysTo(p.expiry
 const same = (a, b) => a.trim().toLocaleLowerCase('pt') === b.trim().toLocaleLowerCase('pt');
 
 let stock = [], shopping = [], expenses = [];
-let filter = 'Tudo', screen = 'inicio', editing = null, busy = false;
+let filter = 'Tudo', screen = 'inicio', editing = null, busy = false, barcode = null;
 const ticked = new Set(); // sugestões automáticas já no carrinho
 
 function el(tag, props = {}, ...children) {
@@ -220,6 +220,7 @@ function show(name) {
 
 function openProduct(p) {
   editing = p || null;
+  setBarcode(p ? p.barcode : null);
   $('productForm').reset();
   $('productTitle').textContent = p ? 'Editar produto' : 'Adicionar produto';
   $('pDelete').hidden = !p;
@@ -239,7 +240,7 @@ async function saveProduct() {
   const item = {
     name:$('pName').value.trim(), quantity:round($('pQty').value), location:$('pPlace').value,
     expiry_date:$('pExpiry').value || null, purchase_price:Number($('pPrice').value || 0),
-    minimum_quantity:Number($('pMin').value || 0)
+    minimum_quantity:Number($('pMin').value || 0), barcode
   };
   if (!item.name) throw new Error('falta o nome do produto');
   if (editing) {
@@ -255,8 +256,95 @@ async function saveProduct() {
   toast('Guardado.');
 }
 
+
+function setBarcode(code) {
+  barcode = code || null;
+  $('pCode').hidden = !barcode;
+  $('pCode').textContent = barcode ? 'Código: ' + barcode : '';
+}
+
+let scanStop = null, zxingReader = null;
+
+function stopScan() {
+  if (scanStop) scanStop();
+  scanStop = null;
+  if ($('scanDialog').open) $('scanDialog').close();
+}
+
+function loadZXing() {
+  if (window.ZXing) return Promise.resolve();
+  return new Promise((ok, fail) => {
+    document.head.append(el('script', {src:'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js', onload:ok, onerror:() => fail(new Error('biblioteca'))}));
+  });
+}
+
+async function startScan() {
+  $('scanMsg').textContent = 'A abrir a câmara...';
+  $('scanDialog').showModal();
+  const video = $('scanVideo');
+  let done = false;
+  const found = code => { if (done) return; done = true; stopScan(); handleCode(code); };
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('sem câmara');
+    if ('BarcodeDetector' in window) {
+      const detector = new BarcodeDetector({formats:['ean_13', 'ean_8', 'upc_a', 'upc_e']});
+      const stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+      video.srcObject = stream;
+      await video.play();
+      const timer = setInterval(async () => {
+        try { const r = await detector.detect(video); if (r.length) found(r[0].rawValue); } catch (e) {}
+      }, 300);
+      scanStop = () => { clearInterval(timer); stream.getTracks().forEach(t => t.stop()); video.srcObject = null; };
+    } else {
+      await loadZXing();
+      zxingReader = new ZXing.BrowserMultiFormatReader();
+      await zxingReader.decodeFromConstraints({video:{facingMode:'environment'}}, video, result => { if (result) found(result.getText()); });
+      scanStop = () => { zxingReader.reset(); zxingReader = null; };
+    }
+    $('scanMsg').textContent = 'Aponta a câmara ao código de barras.';
+  } catch (e) {
+    $('scanMsg').textContent = 'Não consegui abrir a câmara. Escreve o número do código abaixo.';
+  }
+}
+
+async function handleCode(code) {
+  code = String(code).trim();
+  const known = stock.find(p => p.barcode === code);
+  if (known && !editing) {
+    $('productDialog').close();
+    step(known, 1);
+    return;
+  }
+  setBarcode(code);
+  if ($('pName').value.trim()) return toast('Código guardado.');
+  toast('A procurar o produto...');
+  try {
+    const res = await fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) + '.json?fields=product_name,brands');
+    const data = await res.json();
+    const p = data.status === 1 && data.product;
+    if (p && p.product_name) {
+      $('pName').value = p.product_name + (p.brands ? ' (' + p.brands.split(',')[0].trim() + ')' : '');
+      toast('Encontrado. Confirma a quantidade e guarda.');
+    } else toast('Código não reconhecido. Escreve o nome do produto; o código fica guardado.');
+  } catch (e) {
+    toast('Sem ligação para procurar o produto. Escreve o nome.');
+  }
+}
+
+$('scanBtn').onclick = startScan;
+$('scanClose').onclick = stopScan;
+$('scanDialog').addEventListener('cancel', () => { if (scanStop) scanStop(); scanStop = null; });
+$('codeForm').onsubmit = e => {
+  e.preventDefault();
+  const code = $('codeInput').value.trim();
+  if (!/^[0-9]{8,14}$/.test(code)) return toast('O código tem 8 a 14 números.');
+  $('codeInput').value = '';
+  stopScan();
+  handleCode(code);
+};
+
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
-document.querySelectorAll('.close').forEach(b => { if (b.closest('dialog')) b.onclick = () => b.closest('dialog').close(); });
+document.querySelectorAll('.close').forEach(b => { if (b.closest('dialog') && b.id !== 'scanClose') b.onclick = () => b.closest('dialog').close(); });
 $('search').oninput = renderStock;
 $('quickAdd').onclick = () => openProduct();
 $('fab').onclick = () => {

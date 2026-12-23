@@ -85,6 +85,8 @@
 <dialog id="productDialog">
   <form id="productForm">
     <div class="between"><h2 id="productTitle">Adicionar produto</h2><button type="button" class="close" aria-label="Fechar">×</button></div>
+    <button type="button" class="btn dark" id="scanBtn">Ler código de barras</button>
+    <p id="pCode" class="code" hidden></p>
     <label>Nome<input id="pName" placeholder="Ex.: Leite meio-gordo" required></label>
     <label>Quantidade<input id="pQty" type="number" inputmode="decimal" min="0" step="any" value="1" required></label>
     <label>Onde guardar<select id="pPlace"><option>Despensa</option><option>Frigorífico</option><option>Congelador</option></select></label>
@@ -96,6 +98,16 @@
     </details>
     <button class="btn">Guardar</button>
     <button type="button" class="link danger" id="pDelete">Apagar produto</button>
+  </form>
+</dialog>
+
+<dialog id="scanDialog">
+  <div class="between"><h2>Ler código de barras</h2><button type="button" class="close" id="scanClose" aria-label="Fechar">×</button></div>
+  <video id="scanVideo" playsinline muted></video>
+  <p id="scanMsg" class="empty">Aponta a câmara ao código de barras.</p>
+  <form id="codeForm" class="row">
+    <input id="codeInput" inputmode="numeric" pattern="[0-9]{8,14}" placeholder="Ou escreve o número do código" aria-label="Número do código de barras">
+    <button class="square" aria-label="Procurar">→</button>
   </form>
 </dialog>
 
