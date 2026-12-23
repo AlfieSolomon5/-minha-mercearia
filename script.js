@@ -121,7 +121,8 @@ function renderStock() {
   $('filters').replaceChildren(...['Tudo', 'Despensa', 'Frigorífico', 'Congelador'].map(f =>
     el('button', {textContent:f, className:f === filter ? 'on' : '', onclick:() => { filter = f; renderStock(); }})));
   const term = $('search').value.trim().toLocaleLowerCase('pt');
-  const shown = stock.filter(p => (filter === 'Tudo' || p.location === filter) && p.name.toLocaleLowerCase('pt').includes(term));
+  const shown = stock.filter(p => (filter === 'Tudo' || p.location === filter) && p.name.toLocaleLowerCase('pt').includes(term))
+    .sort((a, b) => (expiring(b) ? 1 : 0) - (expiring(a) ? 1 : 0) || (expiring(a) && expiring(b) ? a.expiry_date.localeCompare(b.expiry_date) : 0) || a.name.localeCompare(b.name, 'pt'));
 
   $('stockList').replaceChildren(...shown.map(p => {
     const notes = [p.location || 'Despensa'];
@@ -161,7 +162,7 @@ function renderShopping(entries) {
   $('stockUp').textContent = 'Guardar na despensa (' + done.length + ')';
 }
 
-async function stockUp() {
+async function stockUp(total) {
   for (const e of shoppingEntries().filter(e => e.done)) {
     const target = stock.find(p => e.stockId ? p.id === e.stockId : same(p.name, e.name));
     if (target) await changeQty(target.id, e.quantity);
@@ -172,7 +173,10 @@ async function stockUp() {
     if (e.stockId) ticked.delete(e.stockId);
     else await q(db.from('shopping_items').delete().eq('id', e.id));
   }
-  toast('Compras guardadas na despensa.');
+  if (total > 0) {
+    await q(db.from('expenses').insert({description:'Compras', amount:total, category:'Mercearia', purchase_date:todayISO()}));
+    toast('Compras guardadas e despesa de ' + money(total) + ' registada.');
+  } else toast('Compras guardadas na despensa.');
 }
 
 function renderExpenses() {
@@ -440,7 +444,19 @@ $('shopForm').onsubmit = e => {
     $('shopName').value = '';
   });
 };
-$('stockUp').onclick = () => run(stockUp);
+$('stockUp').onclick = () => { $('buyTotal').value = ''; $('buyDialog').showModal(); };
+$('buyForm').onsubmit = e => { e.preventDefault(); const t = Number($('buyTotal').value || 0); $('buyDialog').close(); run(() => stockUp(t)); };
+$('buySkip').onclick = () => { $('buyDialog').close(); run(() => stockUp(0)); };
+
+let realtime = null;
+function listen() {
+  if (realtime) return;
+  let timer;
+  realtime = db.channel('mercearia').on('postgres_changes', {event:'*', schema:'public'}, () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (!busy) run(async () => {}); }, 400);
+  }).subscribe();
+}
 
 async function enter(session) {
   $('login').hidden = !!session;
@@ -455,6 +471,7 @@ async function enter(session) {
     return enter(null);
   }
   show('inicio');
+  listen();
   run(async () => {});
 }
 
