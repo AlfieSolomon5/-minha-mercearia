@@ -1002,3 +1002,7 @@ dialog .chips.quick button:active{border-color:#8A9B82;background:#EDF1EA;color:
 .mark img{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}
 .stock-intro-mark,.history-footer-mark{display:flex;align-items:center;justify-content:center;overflow:hidden}
 .stock-intro-mark img,.history-footer-mark img{display:block;width:100%;height:100%;object-fit:contain}
+
+.hero-signature{border:0;transform:none;overflow:hidden;border-radius:26px}
+.hero-signature img{display:block;width:100%;height:100%;object-fit:contain}
+@media(max-width:760px){.hero-signature{border-radius:18px}}
