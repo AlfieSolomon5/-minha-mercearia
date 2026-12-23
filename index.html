@@ -134,15 +134,31 @@
       <button class="link stock-history-link" data-go="historico">Ver histórico de entradas e saídas <span aria-hidden="true">↗</span></button>
     </section>
 
-    <section id="lista" class="screen" hidden>
-      <span class="section-kicker">Preparar a próxima ida à loja</span>
-      <h1>Lista de compras</h1>
-      <form id="shopForm" class="row">
-        <input id="shopName" placeholder="Juntar à lista..." aria-label="Juntar à lista" required>
-        <button class="square" aria-label="Juntar">+</button>
-      </form>
-      <div id="shopList" class="list"></div>
-      <button class="btn" id="stockUp" hidden></button>
+    <section id="lista" class="screen shopping-screen" hidden>
+      <header class="shopping-intro">
+        <div>
+          <span class="section-kicker">Preparar a próxima ida à loja</span>
+          <h1>Lista de compras</h1>
+          <p>As pequenas coisas que faltam, reunidas num só lugar.</p>
+        </div>
+        <span class="shopping-intro-mark" aria-hidden="true">01<br><i>LISTA</i></span>
+      </header>
+
+      <div class="shopping-add-panel">
+        <span class="shopping-overline">Acrescentar à lista</span>
+        <form id="shopForm" class="row shopping-form">
+          <input id="shopName" placeholder="O que precisamos de comprar?" aria-label="Juntar à lista" required>
+          <button class="square" aria-label="Juntar">+</button>
+        </form>
+        <p>Escreve um produto e adiciona-o à tua próxima compra.</p>
+      </div>
+
+      <div class="shopping-list-heading">
+        <div><span class="shopping-overline">A nossa seleção</span><h2>Por comprar</h2></div>
+        <span class="shopping-list-note">ASSINALAR QUANDO COMPRADO</span>
+      </div>
+      <div id="shopList" class="list shopping-list"></div>
+      <button class="btn shopping-stock-up" id="stockUp" hidden></button>
     </section>
 
     <section id="despesas" class="screen" hidden>
