@@ -353,7 +353,9 @@ async function startScan() {
       } catch (e) { detector = null; }
     }
     if (detector) {
+      if (!$('scanDialog').open) return;
       const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      if (!$('scanDialog').open) { stream.getTracks().forEach(t => t.stop()); return; }
       video.srcObject = stream;
       let alive = true, timer;
       scanStop = () => {
@@ -388,8 +390,9 @@ async function startScan() {
       const hints = new Map();
       hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E]);
       zxingReader = new ZXing.BrowserMultiFormatReader(hints, 100);
-      await zxingReader.decodeFromConstraints(constraints, video, result => { if (result) found(result.getText()); });
       scanStop = () => { if (zxingReader) zxingReader.reset(); zxingReader = null; };
+      if (!$('scanDialog').open) { scanStop(); scanStop = null; return; }
+      await zxingReader.decodeFromConstraints(constraints, video, result => { if (result) found(result.getText()); });
       if (!$('scanDialog').open) { scanStop(); scanStop = null; return; }
       hint('leitor alternativo');
     }
