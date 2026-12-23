@@ -730,6 +730,7 @@ async function saveBill() {
 }
 
 $('billBtn').onclick = () => { $('billFile').value = ''; $('billFile').click(); };
+$('homeScanBtn').onclick = () => { openProduct(); startScan(); };
 $('billFile').onchange = e => { const f = e.target.files[0]; if (f) processBill(f); };
 $('billClose').onclick = () => $('billDialog').close();
 $('billAdd').onclick = () => { billRows.push({on:true, raw:'', auto:'', name:'', qty:1, unit:0, total:0}); drawBillRows(); renderBill(); };
