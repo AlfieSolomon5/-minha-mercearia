@@ -338,11 +338,20 @@ async function startScan() {
   const hint = engine => { $('scanMsg').textContent = 'Aponta ao código, a 15-20 cm, com boa luz. (' + engine + ')'; };
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('sem câmara');
-    let detector = null;
+    let detector = null, engine = 'leitor do telemóvel', scaled = false;
     if ('BarcodeDetector' in window) {
       try {
         const supported = await BarcodeDetector.getSupportedFormats();
         if (FORMATS.some(f => supported.includes(f))) detector = new BarcodeDetector({formats:FORMATS});
+      } catch (e) { detector = null; }
+    }
+    // iPhone/Safari: leitor rápido em WebAssembly (o ZXing em JavaScript é lento e lê mal).
+    if (!detector) {
+      try {
+        $('scanMsg').textContent = 'A preparar o leitor...';
+        const mod = await import('https://cdn.jsdelivr.net/npm/barcode-detector@3.2.3/dist/es/ponyfill.min.js');
+        detector = new mod.BarcodeDetector({formats:FORMATS});
+        engine = 'leitor rápido'; scaled = true;
       } catch (e) { detector = null; }
     }
 
@@ -359,17 +368,29 @@ async function startScan() {
         video.srcObject = null;
       };
       await video.play();
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d', {willReadFrequently:true});
+      const frame = () => {
+        const w = video.videoWidth, h = video.videoHeight;
+        if (!scaled || !w) return video;
+        const k = Math.min(1, 960 / w);
+        canvas.width = Math.round(w * k); canvas.height = Math.round(h * k);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        return canvas;
+      };
+      let errors = 0;
       const loop = async () => {
         if (!alive) return;
         try {
-          const results = await detector.detect(video);
+          const results = await detector.detect(frame());
+          errors = 0;
           if (results && results.length) found(results[0].rawValue);
         } catch (e) {
-          $('scanMsg').textContent = 'A tentar ler o código… mantém a embalagem imóvel e com boa luz.';
+          if (++errors === 8) $('scanMsg').textContent = 'O leitor não está a funcionar neste telemóvel. Escreve o número do código abaixo.';
         }
-        if (alive) timer = setTimeout(loop, 180);
+        if (alive) timer = setTimeout(loop, 150);
       };
-      hint('leitor do telemóvel');
+      hint(engine);
       loop();
       return;
     }
@@ -454,7 +475,7 @@ async function lookupBarcodeProduct(code) {
           controller = new AbortController();
           timeout = setTimeout(() => controller.abort(), 8000);
         }
-        const options = {headers:{Accept:'application/json'}, cache:'no-store'};
+        const options = {};
         if (controller) options.signal = controller.signal;
         const response = await fetch(url, options);
         if (!response.ok) throw new Error('HTTP ' + response.status);
