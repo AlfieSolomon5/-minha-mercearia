@@ -1201,3 +1201,6 @@ dialog .chips.quick button:active{border-color:#8A9B82;background:#EDF1EA;color:
   .home-capture-action strong{font-size:.78rem}
   .home-capture-action small{font-size:.66rem}
 }
+
+/* Ação de fotografia integrada no painel principal */
+.home-capture-action#billBtn{margin-top:0}
