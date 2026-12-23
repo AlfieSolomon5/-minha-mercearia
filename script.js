@@ -408,3 +408,5 @@ $('logout').onclick = async () => { await db.auth.signOut(); location.reload(); 
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('app').hidden) run(async () => {}); });
 
 db.auth.getSession().then(({data}) => enter(data.session));
+
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
