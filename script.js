@@ -376,12 +376,23 @@ async function handleCode(code) {
     const p = data.status === 1 && data.product;
     if (p && p.product_name) {
       $('pName').value = p.product_name + (p.brands ? ' (' + p.brands.split(',')[0].trim() + ')' : '');
-      toast('Encontrado. Confirma a quantidade e guarda.');
+      $('pMore').open = true;
+      toast('Encontrado. Confirma a quantidade e a validade.');
     } else toast('Código não reconhecido. Escreve o nome do produto; o código fica guardado.');
   } catch (e) {
     toast('Sem ligação para procurar o produto. Escreve o nome.');
   }
 }
+
+$('expiryQuick').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = new Date();
+  if (b.dataset.clear) { $('pExpiry').value = ''; return; }
+  if (b.dataset.days) d.setDate(d.getDate() + Number(b.dataset.days));
+  else { const day = d.getDate(); d.setMonth(d.getMonth() + Number(b.dataset.months)); if (d.getDate() !== day) d.setDate(0); }
+  $('pExpiry').value = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
 
 $('scanBtn').onclick = startScan;
 $('scanClose').onclick = stopScan;

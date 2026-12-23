@@ -100,6 +100,13 @@
     <details id="pMore">
       <summary>Mais detalhes (validade, preço)</summary>
       <label>Validade<input id="pExpiry" type="date"></label>
+      <div class="chips quick" id="expiryQuick" aria-label="Atalhos de validade">
+        <button type="button" data-days="7">+7 dias</button>
+        <button type="button" data-months="1">+1 mês</button>
+        <button type="button" data-months="3">+3 meses</button>
+        <button type="button" data-months="12">+1 ano</button>
+        <button type="button" data-clear="1">Sem data</button>
+      </div>
       <label>Preço por unidade (€)<input id="pPrice" type="number" inputmode="decimal" min="0" step="any"></label>
       <label>Avisar quando houver<input id="pMin" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
     </details>
