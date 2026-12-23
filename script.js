@@ -407,6 +407,63 @@ async function startScan() {
   }
 }
 
+function upceToUpca(code) {
+  if (!/^[01][0-9]{7}$/.test(code)) return null;
+  const d = code.split('').map(Number);
+  const [ns, a, b, c, e, f, last, check] = d;
+  let manufacturer, product;
+  if (last <= 2) {
+    manufacturer = [a, b, last, 0, 0];
+    product = [0, 0, c, e, f];
+  } else if (last === 3) {
+    manufacturer = [a, b, c, 0, 0];
+    product = [0, 0, 0, e, f];
+  } else if (last === 4) {
+    manufacturer = [a, b, c, e, 0];
+    product = [0, 0, 0, 0, f];
+  } else {
+    manufacturer = [a, b, c, e, f];
+    product = [0, 0, 0, 0, last];
+  }
+  return [ns, ...manufacturer, ...product, check].join('');
+}
+
+async function lookupBarcodeProduct(code) {
+  const candidates = [code];
+  if (code.length === 8) {
+    const expanded = upceToUpca(code);
+    if (expanded && expanded !== code) candidates.push(expanded);
+  }
+  const fields = 'code,product_name,product_name_pt,product_name_en,brands,generic_name,generic_name_pt,quantity';
+  let lastError = null;
+  for (const candidate of candidates) {
+    for (const version of ['v2', 'v0']) {
+      const url = version === 'v2'
+        ? 'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(candidate) + '.json?fields=' + fields
+        : 'https://world.openfoodfacts.org/api/v0/product/' + encodeURIComponent(candidate) + '.json';
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 9000);
+      try {
+        const response = await fetch(url, {headers:{Accept:'application/json'}, signal:controller.signal, cache:'no-store'});
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+        const p = data && data.status === 1 && data.product;
+        if (p) {
+          const name = p.product_name_pt || p.product_name || p.product_name_en || p.generic_name_pt || p.generic_name || '';
+          if (name.trim()) return {product:p, name:name.trim(), code:candidate};
+        }
+        if (version === 'v2' && data && data.status === 1 && data.product) return {product:data.product, name:'', code:candidate};
+      } catch (error) {
+        lastError = error;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+  }
+  if (lastError) throw lastError;
+  return null;
+}
+
 async function handleCode(code) {
   code = String(code).trim();
   const known = stock.find(p => p.barcode === code);
@@ -416,19 +473,24 @@ async function handleCode(code) {
     return;
   }
   setBarcode(code);
-  if ($('pName').value.trim()) return toast('Código guardado.');
+  const currentName = $('pName').value.trim();
   toast('A procurar o produto...');
   try {
-    const res = await fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) + '.json?fields=product_name,brands');
-    const data = await res.json();
-    const p = data.status === 1 && data.product;
-    if (p && p.product_name) {
-      $('pName').value = p.product_name + (p.brands ? ' (' + p.brands.split(',')[0].trim() + ')' : '');
+    const result = await lookupBarcodeProduct(code);
+    if (result && result.name) {
+      if (!currentName) {
+        const brand = result.product.brands ? ' (' + result.product.brands.split(',')[0].trim() + ')' : '';
+        $('pName').value = result.name + brand;
+      }
       $('pMore').open = true;
-      toast('Encontrado. Confirma a quantidade e a validade.');
-    } else toast('Código não reconhecido. Escreve o nome do produto; o código fica guardado.');
+      toast(currentName ? 'Produto encontrado. Mantive o nome que já tinhas escrito.' : 'Produto identificado. Confirma os dados.');
+    } else if (result) {
+      toast('Código encontrado, mas sem nome na base de dados. Escreve o nome; o código fica guardado.');
+    } else {
+      toast('Produto não encontrado na base de dados. O código ficou guardado; podes escrever o nome.');
+    }
   } catch (e) {
-    toast('Sem ligação para procurar o produto. Escreve o nome.');
+    toast('Não foi possível consultar a base de produtos. O código ficou guardado; tenta novamente ou escreve o nome.');
   }
 }
 
