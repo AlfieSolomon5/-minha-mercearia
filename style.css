@@ -783,3 +783,61 @@ dialog form{gap:18px}
   .history-list .item{gap:6px}
   .history-list .item>span{padding:5px 7px;font-size:.61rem}
 }
+
+
+/* =========================================================
+   MODAIS E FORMULÁRIOS — ACABAMENTO ATELIER
+   Camada visual; IDs, campos e interações mantidos.
+========================================================= */
+dialog{width:min(100% - 28px,510px);max-width:510px;max-height:min(88dvh,820px);padding:0;border:1px solid rgba(201,184,148,.42);border-radius:26px;background:#FCFBF9;color:#1E1E1C;box-shadow:0 28px 90px rgba(20,29,22,.24);overscroll-behavior:contain}
+dialog::backdrop{background:rgba(22,32,25,.58);backdrop-filter:blur(5px)}
+dialog>form{display:flex;flex-direction:column;gap:15px;padding:25px}
+dialog>.between,dialog>div.between{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 15px;border-bottom:1px solid #E8E3DA}
+dialog form>.between{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 3px;padding:0 0 14px;border-bottom:1px solid #E8E3DA}
+dialog h2{margin:0;color:#263D31;font:500 clamp(1.45rem,5vw,1.8rem)/1.15 var(--serif);letter-spacing:-.025em}
+dialog label{display:flex;flex-direction:column;gap:7px;color:#68665E;font-size:.75rem;font-weight:650;letter-spacing:.015em}
+dialog input,dialog select{width:100%;min-height:50px;padding:0 14px;border:1px solid #E2DDD3;border-radius:13px;background:#F7F5F0;color:#242720;font:500 .9rem var(--sans);outline:none;transition:border-color .2s ease,background .2s ease,box-shadow .2s ease}
+dialog input:focus,dialog select:focus{border-color:#82947D;background:#FCFBF9;box-shadow:0 0 0 3px rgba(85,120,92,.11)}
+dialog input::placeholder{color:#A49D91}
+dialog .close{width:37px;height:37px;min-width:37px;min-height:37px;border:0;border-radius:50%;background:#F0EEE8;color:#777166;font-size:1.2rem}
+dialog .btn{width:100%;min-height:52px;margin-top:3px;border-radius:15px;background:#263D31;color:#FCFBF9;font-weight:650;letter-spacing:.01em}
+dialog .btn:hover{background:#345441}
+dialog .link{align-self:center;min-height:38px;padding:5px 12px;color:#6F766A;font-size:.8rem}
+dialog .link.danger{color:#B45F49}
+dialog details{padding:13px 14px;border:1px solid #E8E3DA;border-radius:15px;background:#F8F6F1}
+dialog details summary{color:#4E5C4D;font-size:.8rem;font-weight:650;cursor:pointer;list-style:none}
+dialog details summary::-webkit-details-marker{display:none}
+dialog details summary::after{content:"＋";float:right;color:#9B8968;font-size:1rem}
+dialog details[open] summary{margin-bottom:15px}
+dialog details[open] summary::after{content:"−"}
+dialog details label+label{margin-top:13px}
+dialog .chips.quick{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 14px}
+dialog .chips.quick button{min-height:33px;padding:0 11px;border:1px solid #E0DBD1;border-radius:99px;background:#FCFBF9;color:#777166;font-size:.7rem;font-weight:600}
+dialog .chips.quick button:active{border-color:#8A9B82;background:#EDF1EA;color:#3F6045}
+#productDialog .code{margin:0;padding:9px 12px;border-radius:11px;background:#F0F3ED;color:#587257;font-size:.75rem}
+#productDialog #scanBtn{width:100%;min-height:46px;border:1px solid #D9E1D5;border-radius:13px;background:#EEF2EB;color:#405B43;font-weight:650}
+#scanDialog{padding:0}
+#scanDialog>div.between{padding-bottom:17px}
+#scanVideo{display:block;width:calc(100% - 36px);max-height:42dvh;margin:18px auto 10px;border-radius:17px;background:#202720;object-fit:cover}
+#scanMsg{margin:8px 20px 15px;padding:12px;border-radius:12px;background:#F2F0EA;color:#777166;text-align:center;font-size:.8rem}
+#codeForm{display:flex;gap:8px;padding:0 20px 21px}
+#codeForm input{flex:1;min-width:0}
+#codeForm .square{width:50px;height:50px;flex:none;border-radius:13px;background:#263D31;color:#FCFBF9;font-size:1.3rem}
+#buyDialog #buyTotal{font-size:1.1rem;font-variant-numeric:tabular-nums}
+#expenseDialog form{gap:14px}
+#toast{border:1px solid rgba(201,184,148,.3);border-radius:14px;background:#263D31;color:#FCFBF9;box-shadow:0 12px 35px rgba(20,29,22,.2)}
+@media(max-width:600px){
+  dialog{width:calc(100% - 20px);max-height:88dvh;border-radius:23px}
+  dialog>form{gap:13px;padding:20px 18px calc(19px + env(safe-area-inset-bottom))}
+  dialog>.between,dialog>div.between{padding:19px 18px 13px}
+  dialog form>.between{padding-bottom:12px}
+  dialog h2{font-size:1.5rem}
+  dialog input,dialog select{min-height:49px;font-size:16px}
+  dialog .btn{min-height:51px}
+  #scanVideo{width:calc(100% - 28px);max-height:38dvh;margin-top:14px}
+  #scanMsg{margin-right:14px;margin-left:14px}
+  #codeForm{padding-right:14px;padding-left:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  dialog input,dialog select{transition:none}
+}
