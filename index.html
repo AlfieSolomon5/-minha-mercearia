@@ -198,10 +198,27 @@
       </section>
     </section>
 
-    <section id="historico" class="screen" hidden>
-      <span class="section-kicker">Registo da despensa</span>
-      <h1>Histórico</h1>
-      <div id="movementList" class="list"></div>
+    <section id="historico" class="screen history-screen" hidden>
+      <header class="history-intro">
+        <div>
+          <span class="section-kicker">Cada entrada conta uma parte da história</span>
+          <h1>Histórico</h1>
+          <p>Um registo cuidado do que entra e sai da nossa despensa.</p>
+        </div>
+        <span class="history-intro-mark" aria-hidden="true">02<br><i>REGISTO</i></span>
+      </header>
+
+      <section class="history-ledger" aria-label="Movimentos da despensa">
+        <div class="history-ledger-heading">
+          <div><span class="history-overline">Movimentos recentes</span><h2>Diário da despensa</h2></div>
+          <span class="history-ledger-index">ATÉ 100 REGISTOS</span>
+        </div>
+        <div id="movementList" class="list history-list"></div>
+      </section>
+      <footer class="history-footer">
+        <span class="history-footer-mark" aria-hidden="true">M.</span>
+        <p>Uma memória simples do cuidado diário com a nossa casa.</p>
+      </footer>
     </section>
   </main>
 
