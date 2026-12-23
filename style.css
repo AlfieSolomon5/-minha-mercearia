@@ -1137,3 +1137,7 @@ dialog .chips.quick button:active{border-color:#8A9B82;background:#EDF1EA;color:
   #app main{width:calc(100% - 28px)}
   #app .home-quick-actions{gap:9px}
 }
+
+
+/* iPHONE — evita o zoom automático do Safari ao focar os campos de login */
+#login input{font-size:16px!important}
