@@ -161,12 +161,41 @@
       <button class="btn shopping-stock-up" id="stockUp" hidden></button>
     </section>
 
-    <section id="despesas" class="screen" hidden>
-      <span class="section-kicker">Acompanhar com simplicidade</span>
-      <h1>Despesas</h1>
-      <div class="card between static"><span>Este mês</span><strong id="monthTotal">0,00 €</strong></div>
-      <div id="chart"></div>
-      <div id="expenseList" class="list"></div>
+    <section id="despesas" class="screen expenses-screen" hidden>
+      <header class="expenses-intro">
+        <div>
+          <span class="section-kicker">Cuidar também é saber onde gastamos</span>
+          <h1>Despesas</h1>
+          <p>Uma leitura tranquila das compras e dos pequenos gastos da nossa casa.</p>
+        </div>
+        <span class="expenses-intro-mark" aria-hidden="true">€</span>
+      </header>
+
+      <section class="expenses-total-panel" aria-label="Total de despesas deste mês">
+        <div class="expenses-total-top">
+          <span class="expenses-overline">Resumo mensal</span>
+          <span class="expenses-period">ESTE MÊS</span>
+        </div>
+        <strong id="monthTotal">0,00 €</strong>
+        <p>Valor total registado no mês em curso</p>
+        <span class="expenses-total-watermark" aria-hidden="true">€</span>
+      </section>
+
+      <section class="expenses-categories" aria-label="Despesas por categoria">
+        <div class="expenses-section-heading">
+          <div><span class="expenses-overline">Para onde vai</span><h2>Por categoria</h2></div>
+          <span class="expenses-section-index">01 / DISTRIBUIÇÃO</span>
+        </div>
+        <div id="chart" class="expenses-chart"></div>
+      </section>
+
+      <section class="expenses-movements" aria-label="Histórico de despesas">
+        <div class="expenses-section-heading">
+          <div><span class="expenses-overline">O registo da casa</span><h2>Movimentos</h2></div>
+          <span class="expenses-section-index">02 / HISTÓRICO</span>
+        </div>
+        <div id="expenseList" class="list expenses-list"></div>
+      </section>
     </section>
 
     <section id="historico" class="screen" hidden>
