@@ -304,24 +304,47 @@ async function startScan() {
   const hint = engine => { $('scanMsg').textContent = 'Aponta ao código, a 15-20 cm, com boa luz. (' + engine + ')'; };
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('sem câmara');
-    let native = false;
+    // 1.º leitor do próprio telemóvel (Android); 2.º leitor rápido (iPhone); 3.º leitor alternativo.
+    let detector = null, engine = '', scaled = false;
     if ('BarcodeDetector' in window) {
       try {
         const supported = await BarcodeDetector.getSupportedFormats();
-        native = FORMATS.some(f => supported.includes(f));
+        if (FORMATS.some(f => supported.includes(f))) { detector = new BarcodeDetector({formats:FORMATS}); engine = 'leitor do telemóvel'; }
       } catch (e) {}
     }
-    if (native) {
-      const detector = new BarcodeDetector({formats:FORMATS});
+    if (!detector) {
+      try {
+        $('scanMsg').textContent = 'A preparar o leitor...';
+        const mod = await import('https://cdn.jsdelivr.net/npm/barcode-detector@3.2.3/dist/es/ponyfill.min.js');
+        detector = new mod.BarcodeDetector({formats:FORMATS});
+        engine = 'leitor rápido'; scaled = true;
+      } catch (e) { detector = null; }
+    }
+    if (detector) {
       const stream = await navigator.mediaDevices.getUserMedia(constraints);
       video.srcObject = stream;
       try { await stream.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]}); } catch (e) {}
       await video.play();
-      const timer = setInterval(async () => {
-        try { const r = await detector.detect(video); if (r.length) found(r[0].rawValue); } catch (e) {}
-      }, 250);
-      scanStop = () => { clearInterval(timer); stream.getTracks().forEach(t => t.stop()); video.srcObject = null; };
-      hint('leitor do telemóvel');
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d', {willReadFrequently:true});
+      const frame = () => {
+        const w = video.videoWidth, h = video.videoHeight;
+        if (!scaled || !w) return video;
+        const k = Math.min(1, 960 / w);
+        canvas.width = Math.round(w * k); canvas.height = Math.round(h * k);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        return canvas;
+      };
+      let alive = true, timer, errors = 0;
+      const loop = async () => {
+        if (!alive) return;
+        try { const r = await detector.detect(frame()); errors = 0; if (r.length) found(r[0].rawValue); }
+        catch (e) { if (++errors === 8) $('scanMsg').textContent = 'O leitor não está a funcionar neste telemóvel. Escreve o número do código abaixo.'; }
+        if (alive) timer = setTimeout(loop, 150);
+      };
+      loop();
+      scanStop = () => { alive = false; clearTimeout(timer); stream.getTracks().forEach(t => t.stop()); video.srcObject = null; };
+      hint(engine);
     } else {
       await loadZXing();
       const hints = new Map();
