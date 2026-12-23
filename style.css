@@ -1082,3 +1082,58 @@ dialog .chips.quick button:active{border-color:#8A9B82;background:#EDF1EA;color:
   border-radius:inherit;
   transform:scale(1.12);
 }
+
+
+/* EQUILÍBRIO GLOBAL — MARGENS E LARGURAS APÓS LOGIN */
+#app{width:100%;min-width:0;overflow-x:clip}
+#app main{
+  width:calc(100% - 64px);
+  max-width:1040px;
+  min-width:0;
+  margin-inline:auto;
+  padding:clamp(28px,4vw,46px) 0 170px;
+}
+#app .screen,
+#app .screen>* ,
+#app .home-dashboard,
+#app .home-attention,
+#app .home-side{
+  min-width:0;
+  max-width:100%;
+}
+#app .hero,
+#app .home-dashboard,
+#app .home-footer,
+#app .stock-intro,
+#app .stock-tools,
+#app .shopping-intro,
+#app .shopping-add-panel,
+#app .expenses-intro,
+#app .expenses-total-panel,
+#app .history-intro,
+#app .history-ledger{
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+}
+#app img{max-width:100%}
+#app .card,#app .tile,#app .item{min-width:0}
+@media(min-width:761px) and (max-width:1100px){
+  #app main{width:calc(100% - 56px);max-width:960px;padding-top:36px}
+  #inicio.home-screen{gap:23px}
+  #inicio.home-screen>.hero{padding:clamp(28px,4vw,40px)}
+  #inicio.home-screen>.home-dashboard{gap:clamp(18px,2.5vw,28px)}
+  .home-section-heading h2{font-size:clamp(1.35rem,2.2vw,1.7rem)}
+}
+@media(max-width:760px){
+  #app main{width:calc(100% - 32px);max-width:620px;padding:24px 0 145px}
+  #app .screen{width:100%;gap:21px}
+  #app .hero{width:100%;margin:0;padding:27px 22px;border-radius:24px}
+  #app .home-dashboard{width:100%;grid-template-columns:minmax(0,1fr);gap:23px}
+  #app .home-quick-actions{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #app .stock-tools,#app .shopping-add-panel,#app .history-ledger{padding:15px}
+}
+@media(max-width:380px){
+  #app main{width:calc(100% - 28px)}
+  #app .home-quick-actions{gap:9px}
+}
