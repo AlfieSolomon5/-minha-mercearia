@@ -69,3 +69,7 @@ summary{min-height:44px;display:flex;align-items:center;color:var(--forest);font
 details label{margin-bottom:12px}
 #toast{position:fixed;left:16px;right:16px;bottom:154px;max-width:500px;margin:auto;background:var(--ink);color:#fff;border-radius:12px;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px}
 #toast button{color:var(--gold);font-weight:700}
+
+.btn.dark{background:var(--forest)}
+.code{margin:0;font-size:13px;color:var(--muted)}
+#scanVideo{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;background:#000;margin:12px 0}
