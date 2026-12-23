@@ -35,30 +35,66 @@
 
 <div id="app" hidden>
   <main>
-    <section id="inicio" class="screen">
+    <section id="inicio" class="screen home-screen">
       <header class="hero">
-        <span>Minha Mercearia · Caderno da casa</span>
-        <h1>A nossa casa,<br>em equilíbrio.</h1>
-        <p>Uma visão serena da despensa, das compras e das pequenas coisas que mantêm tudo a funcionar.</p>
+        <div class="hero-copy">
+          <span>Minha Mercearia · Caderno da casa</span>
+          <h1>A nossa casa,<br>em equilíbrio.</h1>
+          <p>Uma visão serena da despensa, das compras e das pequenas coisas que mantêm tudo a funcionar.</p>
+        </div>
+        <div class="hero-signature" aria-hidden="true"><span>M</span><i></i><small>DESDE<br>CASA</small></div>
       </header>
 
       <div class="home-dashboard">
-        <section class="home-panel home-attention">
-          <div class="home-heading">
-            <span class="home-index">01 / DESPENSA</span>
-            <h2>Precisa de atenção</h2>
+        <section class="home-attention" aria-label="Resumo de atenção">
+          <div class="home-section-heading">
+            <div><span class="home-eyebrow">O que importa hoje</span><h2>Precisa de atenção</h2></div>
+            <span class="home-index">01 / CUIDAR</span>
           </div>
           <div class="home-alerts">
-            <button class="card alert" data-go="despensa">
+            <button class="card alert home-alert home-alert-expiry" data-go="despensa">
+              <span class="home-alert-symbol" aria-hidden="true">⌁</span>
               <b id="nExpiry">0</b>
-              <span><strong>A passar da validade</strong><small id="tExpiry"></small></span>
+              <span class="home-alert-copy"><strong>A passar da validade</strong><small id="tExpiry"></small></span>
+              <span class="home-arrow" aria-hidden="true">↗</span>
             </button>
-            <button class="card alert" data-go="lista">
+            <button class="card alert home-alert home-alert-stock" data-go="lista">
+              <span class="home-alert-symbol" aria-hidden="true">＋</span>
               <b id="nLow">0</b>
-              <span><strong>A acabar</strong><small id="tLow"></small></span>
+              <span class="home-alert-copy"><strong>A acabar</strong><small id="tLow"></small></span>
+              <span class="home-arrow" aria-hidden="true">↗</span>
             </button>
           </div>
         </section>
+
+        <aside class="home-side">
+          <div class="home-section-heading home-actions-heading">
+            <div><span class="home-eyebrow">Pequenos gestos</span><h2>Ações rápidas</h2></div>
+            <span class="home-index">02 / FAZER</span>
+          </div>
+          <div class="two home-quick-actions">
+            <button class="tile dark home-add-tile" id="quickAdd">
+              <span class="home-tile-icon" aria-hidden="true">＋</span>
+              <strong>Adicionar produto</strong>
+              <small>Registar uma entrada na despensa</small>
+              <span class="home-tile-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button class="tile sand home-shop-tile" data-go="lista">
+              <span class="home-tile-icon" aria-hidden="true">↗</span>
+              <strong>Ir às compras</strong>
+              <small id="tList"></small>
+              <span class="home-tile-arrow" aria-hidden="true">↗</span>
+            </button>
+          </div>
+          <button class="card between home-expense-card" data-go="despesas">
+            <span class="home-expense-copy"><span class="home-eyebrow">Controlo da casa</span><strong>Gasto este mês</strong></span>
+            <strong id="homeMonth">0,00 €</strong>
+            <span class="home-arrow" aria-hidden="true">↗</span>
+          </button>
+        </aside>
+      </div>
+      <footer class="home-footer"><span>Uma casa cuidada, um dia de cada vez.</span><button class="link" id="logout">Terminar sessão</button></footer>
+    </section>
 
         <section class="home-panel home-shortcuts">
           <div class="home-heading">
