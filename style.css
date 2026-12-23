@@ -616,3 +616,61 @@ dialog form{gap:18px}
   .stock-list .item .round{width:32px;height:32px;min-height:32px}
   .stock-list .item .qty{min-width:24px}
 }
+
+
+/* =========================================================
+   LISTA DE COMPRAS — CADERNO DE MERCEARIA
+   Apenas apresentação; interações e dados preservados.
+========================================================= */
+.shopping-screen{gap:24px}
+.shopping-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:8px 0 19px;border-bottom:1px solid var(--line)}
+.shopping-intro h1{margin:7px 0 10px;font-size:clamp(2.6rem,6vw,3.65rem)}
+.shopping-intro p{max-width:500px;margin:0;color:var(--muted);font-size:.92rem;line-height:1.7}
+.shopping-intro-mark{width:74px;height:74px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid #C9B894;border-radius:50%;color:#9D865D;font:500 1.65rem/.9 var(--serif);transform:rotate(7deg)}
+.shopping-intro-mark i{margin-top:5px;font:700 .48rem var(--sans);letter-spacing:.18em}
+.shopping-add-panel{padding:20px;border:1px solid var(--line);border-radius:24px;background:rgba(252,251,249,.8)}
+.shopping-overline{display:block;color:#8A806F;font-size:.63rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.shopping-form{display:flex;gap:10px;margin-top:12px}
+.shopping-form input{height:55px;min-width:0;border:1px solid #E3DED4;background:#F7F5F0;border-radius:15px}
+.shopping-form input:focus{border-color:#A8B49F;background:#FCFBF9}
+.shopping-form .square{width:55px;height:55px;flex:none;border-radius:15px;background:#263D31;color:#FCFBF9;font-size:1.65rem}
+.shopping-add-panel>p{margin:10px 1px 0;color:#918A7F;font-size:.72rem;line-height:1.5}
+.shopping-list-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 3px 11px;border-bottom:1px solid var(--line)}
+.shopping-list-heading h2{margin:4px 0 0;font:500 1.55rem var(--serif)}
+.shopping-list-note{padding-bottom:4px;color:#A39B8E;font-size:.58rem;font-weight:700;letter-spacing:.12em;text-align:right}
+.shopping-list{border-top:0}
+.shopping-list .item{min-height:79px;padding:13px 5px;gap:13px;transition:opacity .2s ease,background .2s ease}
+.shopping-list .item .tick{width:27px;height:27px;min-width:27px;border:1px solid #C9C4B9;border-radius:50%;background:#FCFBF9;color:#FCFBF9;font-size:.82rem}
+.shopping-list .item .tick[aria-pressed="true"]{border-color:#55785C;background:#55785C}
+.shopping-list .item .info{display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:48px}
+.shopping-list .item .info strong{font:500 1.04rem var(--serif)}
+.shopping-list .item .info small{color:#8C867B;font-size:.72rem;line-height:1.4}
+.shopping-list .item>span{color:#777166;font-size:.78rem;font-weight:600;white-space:nowrap}
+.shopping-list .item .close{width:31px;height:31px;min-width:31px;border-radius:50%;color:#A49D91;background:#F0EEE8;font-size:1rem}
+.shopping-list .item.done{opacity:.62}
+.shopping-list .item.done .info strong{text-decoration:line-through;color:#77766F}
+.shopping-list .empty{padding:34px 15px;border-bottom:1px solid var(--line);font:italic 1.05rem var(--serif)}
+.shopping-stock-up{width:100%;min-height:55px;margin-top:0;border-radius:17px;background:#263D31;color:#FCFBF9;letter-spacing:.01em}
+.shopping-stock-up:not([hidden]){display:flex;align-items:center;justify-content:center}
+.shopping-stock-up:hover{background:#345441}
+@media(max-width:600px){
+  .shopping-screen{gap:20px}
+  .shopping-intro{padding:5px 0 15px}
+  .shopping-intro h1{font-size:2.55rem}
+  .shopping-intro p{max-width:290px;font-size:.84rem}
+  .shopping-intro-mark{width:59px;height:59px;font-size:1.35rem}
+  .shopping-add-panel{padding:15px;border-radius:20px}
+  .shopping-form{gap:8px}
+  .shopping-form input{height:51px;font-size:.88rem}
+  .shopping-form .square{width:51px;height:51px}
+  .shopping-list-heading h2{font-size:1.4rem}
+  .shopping-list-note{max-width:118px;line-height:1.4}
+  .shopping-list .item{min-height:74px;gap:10px}
+  .shopping-list .item .info strong{font-size:1rem}
+}
+@media(max-width:360px){
+  .shopping-intro h1{font-size:2.25rem}
+  .shopping-intro-mark{width:50px;height:50px;font-size:1.15rem}
+  .shopping-list .item{gap:7px}
+  .shopping-list .item>span{font-size:.72rem}
+}
