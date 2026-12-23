@@ -1059,3 +1059,26 @@ dialog .chips.quick button:active{border-color:#8A9B82;background:#EDF1EA;color:
 @media(max-width:420px){
   .stock-intro-mark{width:52px;height:52px;border-radius:15px;padding:0}
 }
+
+
+/* LOGÓTIPO DO ECRÃ DE LOGIN — alinhado e preenchido */
+#login .mark{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+  box-sizing:border-box;
+  overflow:hidden;
+  transform:none;
+  border-radius:22px;
+}
+#login .mark img{
+  display:block;
+  width:100%;
+  height:100%;
+  max-width:none;
+  max-height:none;
+  object-fit:cover;
+  border-radius:inherit;
+  transform:scale(1.12);
+}
