@@ -674,3 +674,65 @@ dialog form{gap:18px}
   .shopping-list .item{gap:7px}
   .shopping-list .item>span{font-size:.72rem}
 }
+
+
+/* =========================================================
+   DESPESAS — PAINEL FINANCEIRO EDITORIAL
+   Camada exclusivamente visual; cálculos e dados permanecem no JS.
+========================================================= */
+.expenses-screen{gap:25px}
+.expenses-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:7px 0 19px;border-bottom:1px solid var(--line)}
+.expenses-intro h1{margin:7px 0 10px;font-size:clamp(2.7rem,7vw,3.7rem)}
+.expenses-intro p{max-width:440px;margin:0;color:var(--muted);font-size:.9rem;line-height:1.7}
+.expenses-intro-mark{width:72px;height:72px;flex:none;display:grid;place-items:center;border:1px solid #C9B894;border-radius:50%;color:#9D865D;font:500 2rem var(--serif);transform:rotate(8deg)}
+.expenses-total-panel{position:relative;overflow:hidden;min-height:188px;padding:23px 24px 21px;border-radius:25px;background:linear-gradient(132deg,#263D31 0%,#1D3329 100%);color:#FCFBF9;isolation:isolate}
+.expenses-total-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.expenses-overline{display:block;color:#96866B;font-size:.63rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.expenses-total-panel .expenses-overline{color:#D8C49B}
+.expenses-period{color:rgba(252,251,249,.58);font-size:.58rem;font-weight:700;letter-spacing:.15em}
+.expenses-total-panel>strong{position:relative;z-index:1;display:block;margin-top:18px;font:500 clamp(2.5rem,8vw,3.45rem)/1 var(--serif);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.expenses-total-panel>p{position:relative;z-index:1;margin:11px 0 0;color:rgba(252,251,249,.65);font-size:.75rem}
+.expenses-total-watermark{position:absolute;z-index:0;right:23px;bottom:-48px;color:rgba(217,196,154,.075);font:500 12rem/1 var(--serif);pointer-events:none}
+.expenses-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 3px 12px;border-bottom:1px solid var(--line)}
+.expenses-section-heading h2{margin:4px 0 0;font:500 1.55rem/1.1 var(--serif);letter-spacing:-.025em}
+.expenses-section-index{padding-bottom:3px;color:#A39B8E;font-size:.57rem;font-weight:700;letter-spacing:.12em;text-align:right}
+.expenses-chart{display:flex;flex-direction:column;gap:17px;padding:18px 3px 4px}
+.expenses-chart:empty::after{content:"Ainda não há despesas este mês.";display:block;padding:18px 0;color:#918A7F;font:italic 1rem var(--serif)}
+.expenses-chart>div{display:flex;flex-direction:column;gap:8px}
+.expenses-chart .between{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.expenses-chart .between span{color:#4E5049;font-size:.82rem;font-weight:600}
+.expenses-chart .between strong{color:#333B32;font-size:.83rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.expenses-chart .bar{position:relative;width:100%;height:9px;margin:0;border-radius:99px;background:#E9E5DC;overflow:hidden}
+.expenses-chart .bar::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--category-width,100%);max-width:100%;border-radius:inherit;background:linear-gradient(90deg,#55785C,#91A184)}
+.expenses-chart .bar{background:linear-gradient(90deg,#55785C,#91A184);background-repeat:no-repeat}
+.expenses-list{gap:0;border-top:0}
+.expenses-list .item{display:flex;align-items:center;gap:11px;min-height:77px;padding:12px 3px;border-radius:0;border-bottom:1px solid var(--line);background:transparent}
+.expenses-list .item .info{display:flex;flex:1;flex-direction:column;justify-content:center;gap:4px;min-width:0}
+.expenses-list .item .info strong{overflow-wrap:anywhere;color:#292D27;font:500 1rem/1.3 var(--serif)}
+.expenses-list .item .info small{color:#8D877D;font-size:.7rem;line-height:1.4}
+.expenses-list .item>strong{color:#303B31;font-size:.88rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.expenses-list .item .close{width:32px;height:32px;min-width:32px;min-height:32px;border-radius:50%;background:#F0EEE8;color:#9B9488;font-size:1.1rem}
+.expenses-list .item .close:hover{background:#F5E7E0;color:#B85D40}
+.expenses-list .empty{padding:27px 12px;border-bottom:1px solid var(--line);color:#918A7F;font:italic 1rem var(--serif)}
+@media(max-width:600px){
+  .expenses-screen{gap:21px}
+  .expenses-intro{padding:5px 0 15px}
+  .expenses-intro h1{font-size:2.65rem}
+  .expenses-intro p{max-width:290px;font-size:.83rem}
+  .expenses-intro-mark{width:57px;height:57px;font-size:1.65rem}
+  .expenses-total-panel{min-height:169px;padding:19px 18px;border-radius:21px}
+  .expenses-total-panel>strong{margin-top:17px;font-size:2.75rem}
+  .expenses-total-watermark{right:12px;bottom:-38px;font-size:9.5rem}
+  .expenses-section-heading h2{font-size:1.4rem}
+  .expenses-section-index{max-width:116px;font-size:.52rem;line-height:1.45}
+  .expenses-chart{gap:15px;padding-top:16px}
+  .expenses-list .item{min-height:72px;gap:8px}
+  .expenses-list .item .info strong{font-size:.96rem}
+  .expenses-list .item>strong{font-size:.82rem}
+}
+@media(max-width:360px){
+  .expenses-intro h1{font-size:2.35rem}
+  .expenses-intro-mark{width:49px;height:49px}
+  .expenses-total-panel>strong{font-size:2.4rem}
+  .expenses-section-index{max-width:95px;font-size:.48rem}
+}
