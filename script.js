@@ -282,28 +282,43 @@ async function startScan() {
   $('scanMsg').textContent = 'A abrir a câmara...';
   $('scanDialog').showModal();
   const video = $('scanVideo');
+  const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
+  const constraints = {video:{facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720}}};
   let done = false;
   const found = code => { if (done) return; done = true; stopScan(); handleCode(code); };
+  const hint = engine => { $('scanMsg').textContent = 'Aponta ao código, a 15-20 cm, com boa luz. (' + engine + ')'; };
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('sem câmara');
+    let native = false;
     if ('BarcodeDetector' in window) {
-      const detector = new BarcodeDetector({formats:['ean_13', 'ean_8', 'upc_a', 'upc_e']});
-      const stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+      try {
+        const supported = await BarcodeDetector.getSupportedFormats();
+        native = FORMATS.some(f => supported.includes(f));
+      } catch (e) {}
+    }
+    if (native) {
+      const detector = new BarcodeDetector({formats:FORMATS});
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
       video.srcObject = stream;
+      try { await stream.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]}); } catch (e) {}
       await video.play();
       const timer = setInterval(async () => {
         try { const r = await detector.detect(video); if (r.length) found(r[0].rawValue); } catch (e) {}
-      }, 300);
+      }, 250);
       scanStop = () => { clearInterval(timer); stream.getTracks().forEach(t => t.stop()); video.srcObject = null; };
+      hint('leitor do telemóvel');
     } else {
       await loadZXing();
-      zxingReader = new ZXing.BrowserMultiFormatReader();
-      await zxingReader.decodeFromConstraints({video:{facingMode:'environment'}}, video, result => { if (result) found(result.getText()); });
+      const hints = new Map();
+      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E]);
+      hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+      zxingReader = new ZXing.BrowserMultiFormatReader(hints, 200);
+      await zxingReader.decodeFromConstraints(constraints, video, result => { if (result) found(result.getText()); });
       scanStop = () => { zxingReader.reset(); zxingReader = null; };
+      hint('leitor alternativo');
     }
-    $('scanMsg').textContent = 'Aponta a câmara ao código de barras.';
   } catch (e) {
-    $('scanMsg').textContent = 'Não consegui abrir a câmara. Escreve o número do código abaixo.';
+    $('scanMsg').textContent = 'Não consegui ler com a câmara (' + (e && e.name ? e.name : 'erro') + '). Escreve o número do código abaixo.';
   }
 }
 
