@@ -554,3 +554,65 @@ dialog form{gap:18px}
   .home-screen .home-alert{grid-template-columns:32px 32px minmax(0,1fr) 12px;gap:8px}
   .home-alert-symbol{width:31px;height:31px}
 }
+
+
+/* =========================================================
+   DESPENSA — INVENTÁRIO EDITORIAL
+   Composição visual; pesquisa, filtros e operações mantidos.
+========================================================= */
+.stock-screen{gap:25px}
+.stock-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:8px 0 17px;border-bottom:1px solid var(--line)}
+.stock-intro h1{margin:7px 0 10px;font-size:clamp(2.7rem,6vw,3.8rem)}
+.stock-intro p{max-width:510px;margin:0;color:var(--muted);font-size:.92rem;line-height:1.7}
+.stock-intro-mark{width:72px;height:72px;flex:none;display:grid;place-items:center;border:1px solid #C9B894;border-radius:50%;color:#9D865D;font:500 2rem var(--serif);transform:rotate(-8deg)}
+.stock-tools{display:flex;flex-direction:column;gap:13px;padding:19px;border:1px solid var(--line);border-radius:24px;background:rgba(252,251,249,.7)}
+.stock-search{position:relative;display:flex;align-items:center;color:#8C867B}
+.stock-search>span{position:absolute;left:17px;top:50%;transform:translateY(-53%);font:1.65rem var(--serif);pointer-events:none}
+.stock-search input{height:54px;padding-left:49px;border-color:transparent;background:#F0EEE8;border-radius:16px}
+.stock-search input:focus{border-color:#A8B49F;background:#FCFBF9}
+.stock-filter-heading,.stock-list-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.stock-filter-heading{padding:1px 2px 0}
+.stock-filter-heading span:first-child{color:#777166;font-size:.78rem;font-weight:600}
+.stock-filter-heading span:last-child,.stock-list-heading span:last-child{color:#A39B8E;font-size:.6rem;font-weight:700;letter-spacing:.14em}
+.stock-filters{flex-wrap:wrap;overflow:visible;padding:0}
+.stock-filters button{min-height:39px;padding:0 17px;background:#FCFBF9}
+.stock-list-heading{padding:0 3px 11px;border-bottom:1px solid var(--line)}
+.stock-list-heading span:first-child{font:500 1.25rem var(--serif);color:var(--ink)}
+.stock-list{border-top:0}
+.stock-list .item{min-height:86px;padding:13px 5px;gap:12px}
+.stock-list .item .info{display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:54px}
+.stock-list .item .info strong{font:500 1.02rem var(--serif);letter-spacing:-.01em}
+.stock-list .item .info small{font-size:.72rem;line-height:1.4}
+.stock-list .item .round{width:38px;height:38px;min-height:38px;border-color:#DAD5CB;background:#F8F6F1;color:#57564F;font-size:1.2rem}
+.stock-list .item .round.fill{border-color:#263D31;background:#263D31;color:#FCFBF9}
+.stock-list .item .round:hover{border-color:#4A7C59}
+.stock-list .item .qty{min-width:30px;font-size:.95rem;font-weight:700;color:#383A34}
+.stock-list .empty{padding:34px 15px;border-bottom:1px solid var(--line);font:italic 1.05rem var(--serif)}
+.stock-summary{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-top:3px;padding:20px 21px;border-radius:22px;background:#263D31;color:#FCFBF9}
+.stock-summary .section-kicker{color:#D9C49A}
+.stock-summary p{margin:5px 0 0;color:rgba(252,251,249,.65);font-size:.72rem}
+.stock-summary>strong{font:500 1.65rem var(--serif);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stock-history-link{align-self:flex-start;display:flex;align-items:center;gap:9px;min-height:42px}
+.stock-history-link span{font-size:1rem}
+@media(max-width:600px){
+  .stock-screen{gap:20px}
+  .stock-intro{padding:5px 0 14px}
+  .stock-intro h1{font-size:2.8rem}
+  .stock-intro p{max-width:300px;font-size:.84rem}
+  .stock-intro-mark{width:58px;height:58px;font-size:1.6rem}
+  .stock-tools{padding:14px;border-radius:20px;gap:12px}
+  .stock-filters{flex-wrap:nowrap;overflow-x:auto;margin:0 -1px;padding:1px 1px 5px}
+  .stock-filters button{flex:none}
+  .stock-list .item{min-height:78px;gap:8px}
+  .stock-list .item .round{width:35px;height:35px;min-height:35px}
+  .stock-summary{padding:17px 16px;border-radius:19px}
+  .stock-summary>strong{font-size:1.4rem}
+  .stock-summary p{max-width:180px;line-height:1.4}
+}
+@media(max-width:360px){
+  .stock-intro-mark{width:48px;height:48px;font-size:1.35rem}
+  .stock-intro h1{font-size:2.45rem}
+  .stock-list .item{gap:6px}
+  .stock-list .item .round{width:32px;height:32px;min-height:32px}
+  .stock-list .item .qty{min-width:24px}
+}
