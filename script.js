@@ -273,7 +273,33 @@ let scanStop = null, zxingReader = null;
 function validCode(code) {
   if (!/^[0-9]+$/.test(code) || ![8, 12, 13].includes(code.length)) return false;
   const d = code.split('').map(Number), n = d.length;
-  const sum = d.slice(0, n - 1).reduce((s, x, i) => s + x * ((n - 1 - i) % 2 === 1 ? 3 : 1), 0);
+  if (n === 8) {
+    const ean8 = d.slice(0, 7).reduce((s, x, i) => s + x * (i % 2 === 0 ? 3 : 1), 0);
+    if ((10 - ean8 % 10) % 10 === d[7]) return true;
+
+    // UPC-E é comprimido: expandir para UPC-A antes de validar o dígito de controlo.
+    if (d[0] !== 0 && d[0] !== 1) return false;
+    const [a, b, c, e, f, last] = d.slice(1, 7);
+    let manufacturer, product;
+    if (last <= 2) {
+      manufacturer = [a, b, last, 0, 0];
+      product = [0, 0, c, e, f];
+    } else if (last === 3) {
+      manufacturer = [a, b, c, 0, 0];
+      product = [0, 0, 0, e, f];
+    } else if (last === 4) {
+      manufacturer = [a, b, c, e, 0];
+      product = [0, 0, 0, 0, f];
+    } else {
+      manufacturer = [a, b, c, e, f];
+      product = [0, 0, 0, 0, last];
+    }
+    const upcA = [d[0], ...manufacturer, ...product];
+    const sum = upcA.reduce((s, x, i) => s + x * (i % 2 === 0 ? 3 : 1), 0);
+    return (10 - sum % 10) % 10 === d[7];
+  }
+  const sum = d.slice(0, n - 1).reduce((s, x, i) =>
+    s + x * (n === 12 ? (i % 2 === 0 ? 3 : 1) : (i % 2 === 0 ? 1 : 3)), 0);
   return (10 - sum % 10) % 10 === d[n - 1];
 }
 
@@ -291,6 +317,8 @@ function loadZXing() {
 }
 
 async function startScan() {
+  if ($('scanDialog').open) return;
+  if (scanStop) { scanStop(); scanStop = null; }
   $('scanMsg').textContent = 'A abrir a câmara...';
   $('scanDialog').showModal();
   const video = $('scanVideo');
@@ -327,6 +355,13 @@ async function startScan() {
     if (detector) {
       const stream = await navigator.mediaDevices.getUserMedia(constraints);
       video.srcObject = stream;
+      let alive = true, timer;
+      scanStop = () => {
+        alive = false;
+        clearTimeout(timer);
+        stream.getTracks().forEach(t => t.stop());
+        video.srcObject = null;
+      };
       try { await stream.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]}); } catch (e) {}
       await video.play();
       const canvas = document.createElement('canvas');
@@ -339,7 +374,7 @@ async function startScan() {
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         return canvas;
       };
-      let alive = true, timer, errors = 0;
+      let errors = 0;
       const loop = async () => {
         if (!alive) return;
         try { const r = await detector.detect(frame()); errors = 0; if (r.length) found(r[0].rawValue); }
@@ -347,7 +382,6 @@ async function startScan() {
         if (alive) timer = setTimeout(loop, 150);
       };
       loop();
-      scanStop = () => { alive = false; clearTimeout(timer); stream.getTracks().forEach(t => t.stop()); video.srcObject = null; };
       hint(engine);
     } else {
       await loadZXing();
@@ -355,10 +389,17 @@ async function startScan() {
       hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E]);
       zxingReader = new ZXing.BrowserMultiFormatReader(hints, 100);
       await zxingReader.decodeFromConstraints(constraints, video, result => { if (result) found(result.getText()); });
-      scanStop = () => { zxingReader.reset(); zxingReader = null; };
+      scanStop = () => { if (zxingReader) zxingReader.reset(); zxingReader = null; };
+      if (!$('scanDialog').open) { scanStop(); scanStop = null; return; }
       hint('leitor alternativo');
     }
   } catch (e) {
+    if (scanStop) { scanStop(); scanStop = null; }
+    if (video.srcObject && video.srcObject.getTracks) {
+      video.srcObject.getTracks().forEach(t => t.stop());
+      video.srcObject = null;
+    }
+    if (zxingReader) { zxingReader.reset(); zxingReader = null; }
     $('scanMsg').textContent = 'Não consegui ler com a câmara (' + (e && e.name ? e.name : 'erro') + '). Escreve o número do código abaixo.';
   }
 }
@@ -404,7 +445,7 @@ $('scanDialog').addEventListener('cancel', () => { if (scanStop) scanStop(); sca
 $('codeForm').onsubmit = e => {
   e.preventDefault();
   const code = $('codeInput').value.trim();
-  if (!/^[0-9]{8,14}$/.test(code)) return toast('O código tem 8 a 14 números.');
+  if (!validCode(code)) return toast('O código não é válido. Confirma os números e tenta novamente.');
   $('codeInput').value = '';
   stopScan();
   handleCode(code);
