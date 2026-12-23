@@ -96,14 +96,42 @@
       <footer class="home-footer"><span>Uma casa cuidada, um dia de cada vez.</span><button class="link" id="logout">Terminar sessão</button></footer>
     </section>
 
-    <section id="despensa" class="screen" hidden>
-      <span class="section-kicker">O que temos em casa</span>
-      <h1>Despensa</h1>
-      <input id="search" type="search" placeholder="Procurar produto" aria-label="Procurar produto">
-      <div class="chips" id="filters"></div>
-      <div id="stockList" class="list"></div>
-      <p class="total">Valor estimado: <strong id="stockTotal">0,00 €</strong></p>
-      <button class="link" data-go="historico">Ver histórico de entradas e saídas</button>
+    <section id="despensa" class="screen stock-screen" hidden>
+      <header class="stock-intro">
+        <div>
+          <span class="section-kicker">O que temos em casa</span>
+          <h1>Despensa</h1>
+          <p>Uma visão organizada de tudo o que guardamos, usamos e precisamos de repor.</p>
+        </div>
+        <span class="stock-intro-mark" aria-hidden="true">M.</span>
+      </header>
+
+      <div class="stock-tools">
+        <label class="stock-search" for="search">
+          <span aria-hidden="true">⌕</span>
+          <input id="search" type="search" placeholder="Procurar produto" aria-label="Procurar produto">
+        </label>
+        <div class="stock-filter-heading">
+          <span>Organizar por espaço</span>
+          <span>FILTRAR</span>
+        </div>
+        <div class="chips stock-filters" id="filters"></div>
+      </div>
+
+      <div class="stock-list-heading">
+        <span>Os nossos produtos</span>
+        <span>QUANTIDADE</span>
+      </div>
+      <div id="stockList" class="list stock-list"></div>
+
+      <footer class="stock-summary">
+        <div>
+          <span class="section-kicker">Valor da despensa</span>
+          <p>Estimativa com base nos preços registados</p>
+        </div>
+        <strong id="stockTotal">0,00 €</strong>
+      </footer>
+      <button class="link stock-history-link" data-go="historico">Ver histórico de entradas e saídas <span aria-hidden="true">↗</span></button>
     </section>
 
     <section id="lista" class="screen" hidden>
