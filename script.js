@@ -325,33 +325,27 @@ async function startScan() {
   const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
   const constraints = {video:{facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720}}};
   let done = false, last = '', times = 0;
-  // Só aceita um código válido lido duas vezes seguidas, para ignorar leituras erradas.
   const found = code => {
+    code = String(code || '').trim();
     if (done || !validCode(code)) return;
     times = code === last ? times + 1 : 1;
     last = code;
     if (times < 2) return;
-    done = true; stopScan(); handleCode(code);
+    done = true;
+    stopScan();
+    handleCode(code);
   };
   const hint = engine => { $('scanMsg').textContent = 'Aponta ao código, a 15-20 cm, com boa luz. (' + engine + ')'; };
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('sem câmara');
-    // 1.º leitor do próprio telemóvel (Android); 2.º leitor rápido (iPhone); 3.º leitor alternativo.
-    let detector = null, engine = '', scaled = false;
+    let detector = null;
     if ('BarcodeDetector' in window) {
       try {
         const supported = await BarcodeDetector.getSupportedFormats();
-        if (FORMATS.some(f => supported.includes(f))) { detector = new BarcodeDetector({formats:FORMATS}); engine = 'leitor do telemóvel'; }
-      } catch (e) {}
-    }
-    if (!detector) {
-      try {
-        $('scanMsg').textContent = 'A preparar o leitor...';
-        const mod = await import('https://cdn.jsdelivr.net/npm/barcode-detector@3.2.3/dist/es/ponyfill.min.js');
-        detector = new mod.BarcodeDetector({formats:FORMATS});
-        engine = 'leitor rápido'; scaled = true;
+        if (FORMATS.some(f => supported.includes(f))) detector = new BarcodeDetector({formats:FORMATS});
       } catch (e) { detector = null; }
     }
+
     if (detector) {
       if (!$('scanDialog').open) return;
       const stream = await navigator.mediaDevices.getUserMedia(constraints);
@@ -364,38 +358,49 @@ async function startScan() {
         stream.getTracks().forEach(t => t.stop());
         video.srcObject = null;
       };
-      try { await stream.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]}); } catch (e) {}
       await video.play();
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d', {willReadFrequently:true});
-      const frame = () => {
-        const w = video.videoWidth, h = video.videoHeight;
-        if (!scaled || !w) return video;
-        const k = Math.min(1, 960 / w);
-        canvas.width = Math.round(w * k); canvas.height = Math.round(h * k);
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        return canvas;
-      };
-      let errors = 0;
       const loop = async () => {
         if (!alive) return;
-        try { const r = await detector.detect(frame()); errors = 0; if (r.length) found(r[0].rawValue); }
-        catch (e) { if (++errors === 8) $('scanMsg').textContent = 'O leitor não está a funcionar neste telemóvel. Escreve o número do código abaixo.'; }
-        if (alive) timer = setTimeout(loop, 150);
+        try {
+          const results = await detector.detect(video);
+          if (results && results.length) found(results[0].rawValue);
+        } catch (e) {
+          $('scanMsg').textContent = 'A tentar ler o código… mantém a embalagem imóvel e com boa luz.';
+        }
+        if (alive) timer = setTimeout(loop, 180);
       };
+      hint('leitor do telemóvel');
       loop();
-      hint(engine);
-    } else {
-      await loadZXing();
-      const hints = new Map();
-      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E]);
-      zxingReader = new ZXing.BrowserMultiFormatReader(hints, 100);
-      scanStop = () => { if (zxingReader) zxingReader.reset(); zxingReader = null; };
-      if (!$('scanDialog').open) { scanStop(); scanStop = null; return; }
-      await zxingReader.decodeFromConstraints(constraints, video, result => { if (result) found(result.getText()); });
-      if (!$('scanDialog').open) { scanStop(); scanStop = null; return; }
-      hint('leitor alternativo');
+      return;
     }
+
+    // Em equipamentos sem BarcodeDetector (incluindo versões do Safari),
+    // usa diretamente ZXing em vez de depender de um leitor intermédio.
+    $('scanMsg').textContent = 'A preparar o leitor...';
+    await loadZXing();
+    if (!$('scanDialog').open) return;
+    const hints = new Map();
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+      ZXing.BarcodeFormat.EAN_13,
+      ZXing.BarcodeFormat.EAN_8,
+      ZXing.BarcodeFormat.UPC_A,
+      ZXing.BarcodeFormat.UPC_E
+    ]);
+    zxingReader = new ZXing.BrowserMultiFormatReader(hints, 100);
+    scanStop = () => {
+      if (zxingReader) zxingReader.reset();
+      zxingReader = null;
+      if (video.srcObject && video.srcObject.getTracks) {
+        video.srcObject.getTracks().forEach(t => t.stop());
+        video.srcObject = null;
+      }
+    };
+    if (!$('scanDialog').open) { scanStop(); scanStop = null; return; }
+    await zxingReader.decodeFromConstraints(constraints, video, result => {
+      if (result) found(result.getText());
+    });
+    if (!$('scanDialog').open) { scanStop(); scanStop = null; return; }
+    hint('leitor alternativo');
   } catch (e) {
     if (scanStop) { scanStop(); scanStop = null; }
     if (video.srcObject && video.srcObject.getTracks) {
@@ -403,7 +408,7 @@ async function startScan() {
       video.srcObject = null;
     }
     if (zxingReader) { zxingReader.reset(); zxingReader = null; }
-    $('scanMsg').textContent = 'Não consegui ler com a câmara (' + (e && e.name ? e.name : 'erro') + '). Escreve o número do código abaixo.';
+    $('scanMsg').textContent = 'Não consegui abrir o leitor (' + (e && e.name ? e.name : 'erro') + '). Permite o acesso à câmara e tenta novamente. Também podes escrever o código.';
   }
 }
 
@@ -434,29 +439,36 @@ async function lookupBarcodeProduct(code) {
     const expanded = upceToUpca(code);
     if (expanded && expanded !== code) candidates.push(expanded);
   }
-  const fields = 'code,product_name,product_name_pt,product_name_en,brands,generic_name,generic_name_pt,quantity';
   let lastError = null;
   for (const candidate of candidates) {
-    for (const version of ['v2', 'v0']) {
-      const url = version === 'v2'
-        ? 'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(candidate) + '.json?fields=' + fields
-        : 'https://world.openfoodfacts.org/api/v0/product/' + encodeURIComponent(candidate) + '.json';
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 9000);
+    // Primeiro mantém-se a consulta simples que já identificava produtos na versão anterior.
+    const urls = [
+      'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(candidate) + '.json?fields=product_name,brands',
+      'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(candidate) + '.json?fields=code,product_name,product_name_pt,product_name_en,brands,generic_name,generic_name_pt,quantity',
+      'https://world.openfoodfacts.org/api/v0/product/' + encodeURIComponent(candidate) + '.json'
+    ];
+    for (const url of urls) {
+      let controller = null, timeout = null;
       try {
-        const response = await fetch(url, {headers:{Accept:'application/json'}, signal:controller.signal, cache:'no-store'});
+        if (typeof AbortController !== 'undefined') {
+          controller = new AbortController();
+          timeout = setTimeout(() => controller.abort(), 8000);
+        }
+        const options = {headers:{Accept:'application/json'}, cache:'no-store'};
+        if (controller) options.signal = controller.signal;
+        const response = await fetch(url, options);
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const data = await response.json();
         const p = data && data.status === 1 && data.product;
         if (p) {
-          const name = p.product_name_pt || p.product_name || p.product_name_en || p.generic_name_pt || p.generic_name || '';
-          if (name.trim()) return {product:p, name:name.trim(), code:candidate};
+          const name = String(p.product_name_pt || p.product_name || p.product_name_en || p.generic_name_pt || p.generic_name || '').trim();
+          if (name) return {product:p, name, code:candidate};
+          if (p.brands || p.quantity) return {product:p, name:'', code:candidate};
         }
-        if (version === 'v2' && data && data.status === 1 && data.product) return {product:data.product, name:'', code:candidate};
       } catch (error) {
         lastError = error;
       } finally {
-        clearTimeout(timeout);
+        if (timeout) clearTimeout(timeout);
       }
     }
   }
