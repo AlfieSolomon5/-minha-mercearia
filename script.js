@@ -13,7 +13,7 @@ const isLow = p => Number(p.quantity) <= Number(p.minimum_quantity || 0);
 const expiring = p => p.expiry_date && Number(p.quantity) > 0 && daysTo(p.expiry_date) <= 7;
 const same = (a, b) => a.trim().toLocaleLowerCase('pt') === b.trim().toLocaleLowerCase('pt');
 
-let stock = [], shopping = [], expenses = [];
+let stock = [], shopping = [], expenses = [], aliases = {};
 let filter = 'Tudo', screen = 'inicio', editing = null, busy = false, barcode = null;
 const ticked = new Set(); // sugestões automáticas já no carrinho
 
@@ -52,11 +52,14 @@ async function run(action) {
 }
 
 async function load() {
-  [stock, shopping, expenses] = await Promise.all([
+  let names = [];
+  [stock, shopping, expenses, names] = await Promise.all([
     q(db.from('stock_items').select('*').order('name')),
     q(db.from('shopping_items').select('*').order('created_at')),
-    q(db.from('expenses').select('*').order('purchase_date', {ascending:false}))
+    q(db.from('expenses').select('*').order('purchase_date', {ascending:false})),
+    db.from('alias_fatura').select('original,nome').then(r => r.data || [])
   ]);
+  aliases = Object.fromEntries(names.map(a => [a.original, a.nome]));
   render();
   if (screen === 'historico') await renderHistory();
 }
@@ -596,6 +599,142 @@ function listen() {
     timer = setTimeout(() => { if (!busy) run(async () => {}); }, 400);
   }).subscribe();
 }
+
+
+// ---------- Fatura: ler por foto (leitor de texto gratuito, a correr no telemóvel) ----------
+let billRows = [];
+
+function loadScript(src) {
+  return new Promise((ok, fail) => {
+    document.head.append(el('script', {src, onload:ok, onerror:() => fail(new Error('Não consegui carregar o leitor de texto.'))}));
+  });
+}
+
+// Prepara a foto: tamanho certo, tons de cinzento e mais contraste (ajuda muito em papel térmico).
+async function prepareBill(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => fail(new Error('Não consegui abrir a imagem.')); i.src = url; });
+    const k = Math.min(1800 / img.naturalWidth, 3);
+    const canvas = el('canvas', {width:Math.round(img.naturalWidth * k), height:Math.round(img.naturalHeight * k)});
+    const ctx = canvas.getContext('2d', {willReadFrequently:true});
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height), px = data.data;
+    const hist = new Array(256).fill(0);
+    for (let i = 0; i < px.length; i += 4) { const g = Math.round(px[i] * .299 + px[i + 1] * .587 + px[i + 2] * .114); px[i] = g; hist[g]++; }
+    const total = px.length / 4;
+    let lo = 0, hi = 255, acc = 0;
+    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > total * .02) { lo = v; break; } }
+    acc = 0;
+    for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > total * .02) { hi = v; break; } }
+    const range = Math.max(40, hi - lo);
+    for (let i = 0; i < px.length; i += 4) { const g = Math.max(0, Math.min(255, (px[i] - lo) * 255 / range)); px[i] = px[i + 1] = px[i + 2] = g; }
+    ctx.putImageData(data, 0, 0);
+    return canvas;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+async function readBill(canvas, progress) {
+  if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  const logger = m => { if (m.status === 'recognizing text') progress('A ler a fatura... ' + Math.round(m.progress * 100) + '%'); };
+  let worker;
+  try { worker = await Tesseract.createWorker('por', 1, {logger, langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/por/4.0.0_best_int'}); }
+  catch (e) { worker = await Tesseract.createWorker('por', 1, {logger}); }
+  try {
+    await worker.setParameters({tessedit_pageseg_mode:'6', preserve_interword_spaces:'1'});
+    const result = await worker.recognize(canvas);
+    return result.data.text;
+  } finally { await worker.terminate(); }
+}
+
+function renderBill() {
+  const sum = billRows.filter(r => r.on).reduce((s, r) => s + (r.total || 0), 0);
+  const total = Number($('billTotal').value || 0);
+  const check = $('billCheck');
+  const missing = Math.round((total - sum) * 100) / 100;
+  if (total > 0 && Math.abs(missing) > 0.05) {
+    check.className = 'empty warn';
+    check.textContent = 'Os produtos somam ' + money(sum) + ' e o total é ' + money(total) + '. ' + (missing > 0 ? 'Pode faltar alguma linha.' : 'Pode haver linhas a mais.');
+  } else { check.className = 'empty'; check.textContent = total > 0 ? 'A soma bate certo com o total.' : ''; }
+}
+
+function drawBillRows() {
+  $('billItems').replaceChildren(...billRows.map(r => {
+    const row = el('div', {className:'billrow' + (r.on ? '' : ' off')});
+    row.append(
+      el('input', {type:'checkbox', className:'chk', checked:r.on, ariaLabel:'Incluir ' + r.name, onchange:e => { r.on = e.target.checked; row.classList.toggle('off', !r.on); renderBill(); }}),
+      el('div', {className:'nmcol'},
+        el('input', {className:'nm', value:r.name, placeholder:'Produto', ariaLabel:'Nome do produto', oninput:e => { r.name = e.target.value; }}),
+        el('small', {textContent:r.total ? 'Na fatura: ' + money(r.total) : ''})),
+      el('input', {className:'qtyin', type:'number', inputMode:'decimal', min:'0', step:'any', value:r.qty, ariaLabel:'Quantidade', oninput:e => { r.qty = Number(e.target.value); }}));
+    return row;
+  }));
+}
+
+async function processBill(file) {
+  billRows = [];
+  $('billItems').replaceChildren();
+  $('billTotal').value = '';
+  $('billCheck').textContent = '';
+  $('billSave').disabled = true;
+  const status = $('billStatus');
+  status.textContent = 'A preparar a imagem...';
+  $('billDialog').showModal();
+  try {
+    const canvas = await prepareBill(file);
+    status.textContent = 'A preparar o leitor (só demora mais da primeira vez)...';
+    const text = await readBill(canvas, m => { status.textContent = m; });
+    const result = Fatura.parse(text);
+    billRows = result.items.map(it => {
+      const key = Fatura.norm(it.raw);
+      return {on:true, raw:it.raw, auto:it.name, name:aliases[key] || it.name, qty:it.qty, unit:it.unit, total:it.total};
+    });
+    if (result.total) $('billTotal').value = result.total.toFixed(2);
+    status.textContent = billRows.length
+      ? 'Li ' + billRows.length + (billRows.length === 1 ? ' produto' : ' produtos') + '. Confirma os nomes e as quantidades, e desmarca o que não queres.'
+      : 'Não consegui ler produtos. Tenta com a fatura bem esticada, com boa luz e sem sombras, ou junta as linhas à mão.';
+  } catch (e) {
+    status.textContent = 'Não consegui ler a fatura (' + (e && e.message ? e.message : 'erro') + '). Podes juntar as linhas à mão.';
+  }
+  $('billSave').disabled = false;
+  drawBillRows();
+  renderBill();
+}
+
+async function saveBill() {
+  // Junta linhas com o mesmo nome e guarda os nomes que corrigiste, para a próxima vez.
+  const merged = new Map();
+  for (const r of billRows) {
+    const name = r.name.trim();
+    if (!r.on || !name || !(r.qty > 0)) continue;
+    if (r.raw && Fatura.norm(name) !== Fatura.norm(r.auto)) {
+      await q(db.from('alias_fatura').upsert({original:Fatura.norm(r.raw), nome:name}));
+    }
+    const key = Fatura.norm(name), cur = merged.get(key);
+    if (cur) cur.qty = round(cur.qty + r.qty); else merged.set(key, {name, qty:round(r.qty), unit:r.unit || 0});
+  }
+  for (const it of merged.values()) {
+    const target = stock.find(p => same(p.name, it.name));
+    if (target) {
+      await changeQty(target.id, it.qty);
+      if (it.unit > 0) await q(db.from('stock_items').update({purchase_price:it.unit}).eq('id', target.id));
+    } else {
+      const item = await q(db.from('stock_items').insert({name:it.name, quantity:it.qty, unit:'unidade', purchase_price:it.unit}).select().single());
+      await movement(item.id, item.name, 'Entrada', it.qty);
+    }
+  }
+  const total = Number($('billTotal').value || 0);
+  if (total > 0) await q(db.from('expenses').insert({description:'Fatura', amount:total, category:'Mercearia', purchase_date:todayISO()}));
+  $('billDialog').close();
+  toast(merged.size + (merged.size === 1 ? ' produto guardado' : ' produtos guardados') + (total > 0 ? ' e despesa de ' + money(total) + ' registada.' : '.'));
+}
+
+$('billBtn').onclick = () => { $('billFile').value = ''; $('billFile').click(); };
+$('billFile').onchange = e => { const f = e.target.files[0]; if (f) processBill(f); };
+$('billClose').onclick = () => $('billDialog').close();
+$('billAdd').onclick = () => { billRows.push({on:true, raw:'', auto:'', name:'', qty:1, unit:0, total:0}); drawBillRows(); renderBill(); };
+$('billTotal').oninput = renderBill;
+$('billForm').onsubmit = e => { e.preventDefault(); run(saveBill); };
 
 async function enter(session) {
   $('login').hidden = !!session;
