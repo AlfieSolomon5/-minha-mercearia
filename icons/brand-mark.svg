@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Logótipo Minha Mercearia">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#28523b"/><stop offset="1" stop-color="#0d291d"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#f8e6ae"/><stop offset=".52" stop-color="#d8ae5b"/><stop offset="1" stop-color="#a87532"/></linearGradient>
+ <linearGradient id="basket" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff3d4"/><stop offset="1" stop-color="#d8b979"/></linearGradient>
+ <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a7d86b"/><stop offset="1" stop-color="#397a3d"/></linearGradient>
+</defs>
+<rect x="14" y="14" width="484" height="484" rx="112" fill="url(#bg)"/>
+<rect x="17" y="17" width="478" height="478" rx="108" fill="none" stroke="url(#gold)" stroke-width="5"/>
+<path d="M92 205 256 92l164 113" fill="none" stroke="url(#gold)" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M367 144h35v58" fill="none" stroke="url(#gold)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="239" y="153" width="15" height="15" rx="4" fill="#f3d48b"/><rect x="261" y="153" width="15" height="15" rx="4" fill="#f3d48b"/>
+<rect x="239" y="175" width="15" height="15" rx="4" fill="#f3d48b"/><rect x="261" y="175" width="15" height="15" rx="4" fill="#f3d48b"/>
+<path d="M132 266c-2-45 19-71 46-73 26-2 42 21 51 59-26 16-62 23-97 14Z" fill="#6c9d4c"/>
+<path d="M155 253c-1-25 9-44 25-53m4 61c4-26 17-44 33-50" fill="none" stroke="#b9d88b" stroke-width="7" stroke-linecap="round"/>
+<path d="M193 253c-4-31 13-57 34-57 24 0 40 27 35 58-19 20-49 22-69-1Z" fill="#d94b37"/>
+<path d="M228 202c-3-15 4-24 13-31" fill="none" stroke="#76502e" stroke-width="8" stroke-linecap="round"/>
+<path d="M240 198c14-19 28-19 35-11-8 15-19 20-35 11Z" fill="#79a84e"/>
+<path d="M298 214h54l-5 53h-44l-5-53Z" fill="#f7eed9"/>
+<rect x="301" y="198" width="48" height="20" rx="7" fill="#438447"/><rect x="307" y="191" width="36" height="12" rx="5" fill="#d9ebc7"/>
+<path d="M109 276h294l-25 135c-3 15-15 25-31 25H165c-16 0-28-10-31-25l-25-135Z" fill="url(#basket)"/>
+<rect x="98" y="263" width="316" height="29" rx="14" fill="#fff1d0" stroke="#d4b16d" stroke-width="4"/>
+<path d="M169 317v76m57-76v76m58-76v76m57-76v76" stroke="#183a29" stroke-width="17" stroke-linecap="round"/>
+<path d="M286 420c35-66 89-94 145-94-19 60-62 96-145 94Z" fill="url(#leaf)" stroke="#d2e99b" stroke-width="4"/>
+<path d="M300 411c33-35 68-54 106-69" fill="none" stroke="#e8f4c9" stroke-width="5" stroke-linecap="round"/>
+</svg>
