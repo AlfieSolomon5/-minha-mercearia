@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#142f28">
+<meta name="theme-color" content="#263d31">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -11,10 +11,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mercearia">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<title>Minha Mercearia</title>
+<title>Minha Mercearia — A despensa da nossa casa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -22,8 +22,9 @@
 
 <section id="login" hidden>
   <div class="mark">M.</div>
+  <span class="section-kicker">A despensa da nossa casa</span>
   <h1>Minha Mercearia</h1>
-  <p>Só a família entra. A sessão fica iniciada neste telemóvel.</p>
+  <p>Um espaço tranquilo para cuidar do que temos em casa. A sessão fica iniciada neste telemóvel.</p>
   <form id="loginForm">
     <label>Email<input id="email" type="email" autocomplete="username" required></label>
     <label>Palavra-passe<input id="password" type="password" autocomplete="current-password" required></label>
@@ -35,20 +36,43 @@
 <div id="app" hidden>
   <main>
     <section id="inicio" class="screen">
-      <header class="hero"><span>Minha Mercearia</span><h1>A nossa casa hoje</h1></header>
+      <header class="hero">
+        <span>Minha Mercearia · Caderno da casa</span>
+        <h1>A nossa casa,<br>em equilíbrio.</h1>
+        <p>Uma visão serena da despensa, das compras e das pequenas coisas que mantêm tudo a funcionar.</p>
+      </header>
+
       <h2>Precisa de atenção</h2>
-      <button class="card alert" data-go="despensa"><b id="nExpiry">0</b><span><strong>A passar da validade</strong><small id="tExpiry"></small></span></button>
-      <button class="card alert" data-go="lista"><b id="nLow">0</b><span><strong>A acabar</strong><small id="tLow"></small></span></button>
+      <button class="card alert" data-go="despensa">
+        <b id="nExpiry">0</b>
+        <span><strong>A passar da validade</strong><small id="tExpiry"></small></span>
+      </button>
+      <button class="card alert" data-go="lista">
+        <b id="nLow">0</b>
+        <span><strong>A acabar</strong><small id="tLow"></small></span>
+      </button>
+
       <h2>Ações rápidas</h2>
       <div class="two">
-        <button class="tile dark" id="quickAdd"><strong>Adicionar produto</strong><small>Entrada na despensa</small></button>
-        <button class="tile sand" data-go="lista"><strong>Ir às compras</strong><small id="tList"></small></button>
+        <button class="tile dark" id="quickAdd">
+          <strong>Adicionar produto</strong>
+          <small>Registar uma entrada na despensa</small>
+        </button>
+        <button class="tile sand" data-go="lista">
+          <strong>Ir às compras</strong>
+          <small id="tList"></small>
+        </button>
       </div>
-      <button class="card between" data-go="despesas"><span>Gasto este mês</span><strong id="homeMonth">0,00 €</strong></button>
+
+      <button class="card between" data-go="despesas">
+        <span>Gasto este mês</span>
+        <strong id="homeMonth">0,00 €</strong>
+      </button>
       <button class="link" id="logout">Terminar sessão</button>
     </section>
 
     <section id="despensa" class="screen" hidden>
+      <span class="section-kicker">O que temos em casa</span>
       <h1>Despensa</h1>
       <input id="search" type="search" placeholder="Procurar produto" aria-label="Procurar produto">
       <div class="chips" id="filters"></div>
@@ -58,6 +82,7 @@
     </section>
 
     <section id="lista" class="screen" hidden>
+      <span class="section-kicker">Preparar a próxima ida à loja</span>
       <h1>Lista de compras</h1>
       <form id="shopForm" class="row">
         <input id="shopName" placeholder="Juntar à lista..." aria-label="Juntar à lista" required>
@@ -68,6 +93,7 @@
     </section>
 
     <section id="despesas" class="screen" hidden>
+      <span class="section-kicker">Acompanhar com simplicidade</span>
       <h1>Despesas</h1>
       <div class="card between static"><span>Este mês</span><strong id="monthTotal">0,00 €</strong></div>
       <div id="chart"></div>
@@ -75,13 +101,14 @@
     </section>
 
     <section id="historico" class="screen" hidden>
+      <span class="section-kicker">Registo da despensa</span>
       <h1>Histórico</h1>
       <div id="movementList" class="list"></div>
     </section>
   </main>
 
   <button id="fab" aria-label="Adicionar">+</button>
-  <nav>
+  <nav aria-label="Navegação principal">
     <button data-go="inicio">Início</button>
     <button data-go="despensa">Despensa</button>
     <button data-go="lista">Lista</button>
