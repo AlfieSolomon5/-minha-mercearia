@@ -841,3 +841,22 @@ dialog .chips.quick button:active{border-color:#8A9B82;background:#EDF1EA;color:
 @media(prefers-reduced-motion:reduce){
   dialog input,dialog select{transition:none}
 }
+
+
+/* =========================================================
+   AUDITORIA RESPONSIVA — TABLET E ECRÃ LARGO
+   Corrige a grelha herdada do ecrã inicial sem alterar JS.
+========================================================= */
+@media(min-width:761px){
+  main{width:100%;max-width:1080px;margin:0 auto;padding:48px 32px 190px}
+  #inicio.home-screen{display:flex;flex-direction:column;align-items:stretch;gap:26px}
+  #inicio.home-screen>.hero{width:100%;margin:0;grid-column:auto}
+  #inicio.home-screen>.home-dashboard{width:100%;grid-column:auto;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)}
+  #inicio.home-screen>.home-footer{width:100%}
+  #despensa,#lista,#despesas,#historico{width:100%;max-width:880px}
+}
+@media(min-width:761px) and (max-width:900px){
+  main{padding-right:26px;padding-left:26px}
+  #inicio.home-screen>.home-dashboard{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+  .home-screen .hero{padding:36px 34px}
+}
