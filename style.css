@@ -860,3 +860,61 @@ dialog .chips.quick button:active{border-color:#8A9B82;background:#EDF1EA;color:
   #inicio.home-screen>.home-dashboard{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
   .home-screen .hero{padding:36px 34px}
 }
+
+
+/* HOME — INDICADORES DE NAVEGAÇÃO DISCRETOS
+   Substitui setas diagonais por chevrons leves e consistentes. */
+.home-screen .home-alert{
+  grid-template-columns:42px 48px minmax(0,1fr) 30px;
+}
+.home-arrow{
+  width:29px;
+  height:29px;
+  display:grid;
+  place-items:center;
+  align-self:center;
+  border:1px solid rgba(126,139,119,.24);
+  border-radius:50%;
+  background:rgba(239,236,230,.58);
+  color:#788274;
+  font:400 1.35rem/1 'DM Sans',Arial,sans-serif;
+  transition:background .2s ease,border-color .2s ease,color .2s ease,transform .2s ease;
+}
+.home-screen .home-alert:hover .home-arrow,
+.home-expense-card:hover .home-arrow{
+  border-color:rgba(74,124,89,.35);
+  background:#EAF0E8;
+  color:#456B4A;
+  transform:translateX(2px);
+}
+.home-tile-arrow{
+  right:17px;
+  bottom:15px;
+  width:29px;
+  height:29px;
+  display:grid;
+  place-items:center;
+  border:1px solid currentColor;
+  border-radius:50%;
+  font:400 1.35rem/1 'DM Sans',Arial,sans-serif;
+  opacity:.58;
+  transition:opacity .2s ease,transform .2s ease,background .2s ease;
+}
+.home-screen .home-quick-actions .tile:hover .home-tile-arrow{
+  opacity:.95;
+  transform:translateX(2px);
+}
+.home-list-icon{
+  font-family:'DM Sans',Arial,sans-serif;
+  font-size:1.55rem;
+  font-weight:400;
+  line-height:1;
+}
+@media(max-width:760px){
+  .home-screen .home-alert{grid-template-columns:36px 39px minmax(0,1fr) 29px}
+}
+@media(max-width:380px){
+  .home-screen .home-alert{grid-template-columns:32px 32px minmax(0,1fr) 27px}
+  .home-arrow{width:26px;height:26px}
+  .home-tile-arrow{width:27px;height:27px}
+}
