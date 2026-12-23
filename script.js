@@ -265,6 +265,14 @@ function setBarcode(code) {
 
 let scanStop = null, zxingReader = null;
 
+// Um código EAN/UPC verdadeiro tem 8, 12 ou 13 números e o último é um dígito de controlo.
+function validCode(code) {
+  if (!/^[0-9]+$/.test(code) || ![8, 12, 13].includes(code.length)) return false;
+  const d = code.split('').map(Number), n = d.length;
+  const sum = d.slice(0, n - 1).reduce((s, x, i) => s + x * ((n - 1 - i) % 2 === 1 ? 3 : 1), 0);
+  return (10 - sum % 10) % 10 === d[n - 1];
+}
+
 function stopScan() {
   if (scanStop) scanStop();
   scanStop = null;
@@ -284,8 +292,15 @@ async function startScan() {
   const video = $('scanVideo');
   const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
   const constraints = {video:{facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720}}};
-  let done = false;
-  const found = code => { if (done) return; done = true; stopScan(); handleCode(code); };
+  let done = false, last = '', times = 0;
+  // Só aceita um código válido lido duas vezes seguidas, para ignorar leituras erradas.
+  const found = code => {
+    if (done || !validCode(code)) return;
+    times = code === last ? times + 1 : 1;
+    last = code;
+    if (times < 2) return;
+    done = true; stopScan(); handleCode(code);
+  };
   const hint = engine => { $('scanMsg').textContent = 'Aponta ao código, a 15-20 cm, com boa luz. (' + engine + ')'; };
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('sem câmara');
@@ -311,8 +326,7 @@ async function startScan() {
       await loadZXing();
       const hints = new Map();
       hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E]);
-      hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
-      zxingReader = new ZXing.BrowserMultiFormatReader(hints, 200);
+      zxingReader = new ZXing.BrowserMultiFormatReader(hints, 100);
       await zxingReader.decodeFromConstraints(constraints, video, result => { if (result) found(result.getText()); });
       scanStop = () => { zxingReader.reset(); zxingReader = null; };
       hint('leitor alternativo');
