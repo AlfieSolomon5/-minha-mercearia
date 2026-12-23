@@ -125,6 +125,15 @@
   </form>
 </dialog>
 
+<dialog id="buyDialog">
+  <form id="buyForm">
+    <div class="between"><h2>Quanto gastaste?</h2><button type="button" class="close" aria-label="Fechar">×</button></div>
+    <label>Total da compra (€)<input id="buyTotal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Ex.: 42,30"></label>
+    <button class="btn">Guardar e registar despesa</button>
+    <button type="button" class="link" id="buySkip">Guardar sem registar despesa</button>
+  </form>
+</dialog>
+
 <dialog id="expenseDialog">
   <form id="expenseForm">
     <div class="between"><h2>Registar despesa</h2><button type="button" class="close" aria-label="Fechar">×</button></div>
