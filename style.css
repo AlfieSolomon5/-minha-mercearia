@@ -1150,3 +1150,54 @@ dialog .chips.quick button:active{border-color:#8A9B82;background:#EDF1EA;color:
 .billrow input.qtyin{width:62px;min-height:44px;padding:0 6px;text-align:center}
 #billCheck.warn{color:var(--copper)}
 #billBtn{margin-top:12px}
+
+
+/* AÇÕES DE LEITURA NO ECRÃ PRINCIPAL */
+.home-capture-actions{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  margin-top:2px;
+}
+.home-capture-action{
+  display:flex;
+  min-width:0;
+  min-height:104px;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:5px;
+  padding:13px 15px;
+  border:1px solid #DED8CA;
+  border-radius:17px;
+  background:rgba(255,253,248,.72);
+  text-align:left;
+}
+.home-capture-action>span{
+  display:grid;
+  width:29px;
+  height:29px;
+  place-items:center;
+  margin-bottom:2px;
+  border:1px solid #B6A783;
+  border-radius:50%;
+  color:#263D31;
+  font-size:1rem;
+}
+.home-capture-action strong{
+  color:#263D31;
+  font-size:.84rem;
+  line-height:1.25;
+}
+.home-capture-action small{
+  color:#777166;
+  font-size:.7rem;
+  line-height:1.35;
+}
+.home-capture-action:active{background:#EAE3D5}
+@media(max-width:600px){
+  .home-capture-actions{gap:8px}
+  .home-capture-action{min-height:100px;padding:12px;border-radius:15px}
+  .home-capture-action strong{font-size:.78rem}
+  .home-capture-action small{font-size:.66rem}
+}
