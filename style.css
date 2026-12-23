@@ -73,3 +73,5 @@ details label{margin-bottom:12px}
 .btn.dark{background:var(--forest)}
 .code{margin:0;font-size:13px;color:var(--muted)}
 #scanVideo{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;background:#000;margin:12px 0}
+
+.chips.quick{flex-wrap:wrap;margin:-4px 0 14px}
