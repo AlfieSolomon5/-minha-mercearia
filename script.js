@@ -269,7 +269,7 @@ const promoStatusLabel = source => {
   if(source.status==='ok') return source.item_count+' produtos recolhidos';
   if(source.status==='unsupported') return 'Sem folheto promocional regular';
   if(source.status==='error') return 'Última atualização com erro';
-  if(source.status==='partial') return 'Folheto oficial — extração parcial';
+  if(source.status==='partial') return source.message || 'Folheto oficial — extração parcial';
   return 'A aguardar recolha';
 };
 async function renderPromotions(){
@@ -305,7 +305,7 @@ async function renderPromotions(){
     );
   }));
   const shown=items.filter(p=>(promoFilter==='todos'||p.store===promoFilter)&&matches(p.product_name+' '+p.brand+' '+p.category));
-  $('promoCount').textContent=shown.length+' PRODUTOS';
+  $('promoCount').textContent=shown.length+' OFERTAS';
   const latest=sources.map(s=>s.last_checked_at).filter(Boolean).sort().at(-1);
   $('promoSyncMeta').textContent=latest?'Última consulta automática: '+new Date(latest).toLocaleString('pt-PT')+'.':'Ainda não existe uma consulta automática registada.';
   $('promoProducts').replaceChildren(...shown.map(p=>{
@@ -314,7 +314,7 @@ async function renderPromotions(){
       ? Math.round((1-Number(p.current_price)/Number(p.previous_price))*100) : 0;
     const visual=p.image_url?el('img',{src:p.image_url,alt:p.product_name,loading:'lazy'}):el('span',{textContent:store?.mark||'€','aria-hidden':'true'});
     const prices=el('div',{className:'promo-product-prices'},
-      el('strong',{className:'promo-product-current',textContent:money(p.current_price)}),
+      el('strong',{className:'promo-product-current',textContent:p.current_price==null?'Consultar folheto':money(p.current_price)}),
       ...(p.previous_price&&Number(p.previous_price)>Number(p.current_price)?[el('span',{className:'promo-product-previous',textContent:money(p.previous_price)})]:[])
     );
     const validity=[p.valid_from?'Desde '+promoDate(p.valid_from):'',p.valid_until?'Até '+promoDate(p.valid_until):''].filter(Boolean).join(' · ');
@@ -329,7 +329,7 @@ async function renderPromotions(){
         prices,
         ...(p.unit_label?[el('p',{className:'promo-product-unit',textContent:p.unit_label})]:[]),
         ...(validity?[el('p',{className:'promo-product-validity',textContent:validity})]:[]),
-        el('a',{className:'promo-product-source',href:p.source_url,target:'_blank',rel:'noopener noreferrer',textContent:'Ver na loja ↗'})
+        el('a',{className:'promo-product-source',href:p.source_url,target:'_blank',rel:'noopener noreferrer',textContent:p.current_price==null?'Abrir folheto oficial ↗':'Ver na loja ↗'})
       )
     );
   }));
