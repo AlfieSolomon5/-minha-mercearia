@@ -358,13 +358,21 @@ async function renderPromotions(){
     (queryToken.length >= 4 && productToken.startsWith(queryToken) && productToken.length-queryToken.length <= 3) ||
     (productToken.length >= 4 && queryToken.startsWith(productToken) && queryToken.length-productToken.length <= 3);
 
+  const isFreshBananaQuery = queryTokens.length===1 && ['banana','bananas'].includes(queryTokens[0]);
   const shown = (liveData.products || []).filter(p=>{
     const hasPrice=p.current_price!=null && Number(p.current_price)>0;
-    const productNameTokens=normalizeSearch(p.product_name).split(/\\s+/).filter(Boolean);
-    const searchableTokens=normalizeSearch((p.product_name||'')+' '+(p.brand||'')).split(/\\s+/).filter(Boolean);
+    const productNameTokens=normalizeSearch(p.product_name).split(/\s+/).filter(Boolean);
+    const categoryTokens=normalizeSearch(p.category).split(/\s+/).filter(Boolean);
+    const searchableTokens=normalizeSearch((p.product_name||'')+' '+(p.brand||'')).split(/\s+/).filter(Boolean);
     const wordMatch=queryTokens.every(qt=>searchableTokens.some(pt=>matchesToken(qt,pt)));
-    p._main=queryTokens.length>0 && productNameTokens.length>0 && matchesToken(queryTokens[0],productNameTokens[0]);
-    return hasPrice && wordMatch && (promoFilter==='todos'||p.store===promoFilter);
+    // Banana(s) identifica a fruta, não produtos que apenas a usam como ingrediente.
+    const isBananaFruit = productNameTokens.some(t=>['banana','bananas'].includes(t)) &&
+      (['banana','bananas'].includes(productNameTokens[0]) ||
+       categoryTokens.some(t=>['fruta','frutas','hortofruticola','hortofruticolas'].includes(t)));
+    p._main=isFreshBananaQuery ? isBananaFruit :
+      queryTokens.length>0 && productNameTokens.length>0 && matchesToken(queryTokens[0],productNameTokens[0]);
+    return hasPrice && wordMatch && (!isFreshBananaQuery || isBananaFruit) &&
+      (promoFilter==='todos'||p.store===promoFilter);
   });
   shown.sort((a,b)=>Number(a.current_price)-Number(b.current_price));
   const mainCount=shown.filter(p=>p._main).length;
@@ -410,7 +418,7 @@ async function renderPromotions(){
   $('promoProducts').replaceChildren(...cards);
   if(!shown.length){
     const mercadonaOnly=promoFilter==='mercadona';
-    $('promoProducts').append(empty(mercadonaOnly?'Ainda não existe uma fonte de preços do Mercadona em Portugal integrada.':'Não encontrei produtos com preço confirmado para «'+rawTerm+'» nos catálogos consultados. O ALDI mostra apenas ofertas semanais; Continente, Pingo Doce e Lidl são pesquisados em direto.'));
+    $('promoProducts').append(empty(mercadonaOnly?'Ainda não existe uma fonte de preços do Mercadona em Portugal integrada.':'Não encontrei bananas frescas com preço confirmado nos catálogos consultados. Produtos como iogurtes que apenas contêm banana foram excluídos.'));
   }
 }
 $('promoSearch').oninput = () => {
