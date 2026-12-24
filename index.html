@@ -220,6 +220,43 @@
       </section>
     </section>
 
+
+    <section id="promocoes" class="screen promotions-screen" hidden>
+      <header class="promotions-intro">
+        <div>
+          <span class="section-kicker">Comprar com mais intenção</span>
+          <h1>Promoções</h1>
+          <p>Uma porta de entrada para as campanhas e oportunidades dos supermercados.</p>
+        </div>
+        <span class="promotions-intro-mark" aria-hidden="true">03<br><i>POUPAR</i></span>
+      </header>
+
+      <section class="promotions-note" aria-label="Informação sobre atualização">
+        <span class="promotions-note-icon" aria-hidden="true">✳</span>
+        <div>
+          <strong>Consulta sempre a fonte da loja</strong>
+          <p>As ofertas, os preços e as datas podem variar por região, loja e cartão de fidelização. Abre o canal do supermercado para confirmar as condições em vigor.</p>
+        </div>
+      </section>
+
+      <div class="promotions-tools">
+        <label class="promotions-search" for="promoSearch">
+          <span aria-hidden="true">⌕</span>
+          <input id="promoSearch" type="search" placeholder="Procurar supermercado" aria-label="Procurar supermercado">
+        </label>
+        <div class="promotions-section-heading">
+          <div><span class="promotions-overline">Canais de compra</span><h2>Escolhe o supermercado</h2></div>
+          <span class="promotions-section-index">01 / FONTES</span>
+        </div>
+      </div>
+      <div id="promoFilters" class="chips promotions-filters" aria-label="Filtrar supermercados"></div>
+      <div id="promoStores" class="promotions-stores"></div>
+      <footer class="promotions-footer">
+        <strong>Informação transparente</strong>
+        <p>Esta primeira versão reúne os canais públicos. Ainda não importa automaticamente preços nem compara produtos entre lojas.</p>
+      </footer>
+    </section>
+
     <section id="historico" class="screen history-screen" hidden>
       <header class="history-intro">
         <div>
@@ -252,6 +289,7 @@
     <button data-go="lista">Lista</button>
     <button data-go="despesas">Despesas</button>
     <button data-go="historico">Histórico</button>
+    <button data-go="promocoes">Ofertas</button>
   </nav>
 </div>
 
