@@ -1609,3 +1609,6 @@ body{width:100%;min-width:0;overflow-x:hidden}
 .promotions-search-hint{margin:0 0 18px;color:var(--muted,#77766d);font-size:12px}
 .promotions-filters{margin:0 0 22px}
 @media(max-width:480px){.promotions-search-form{gap:7px}.promo-search-button{padding:0 15px;min-height:50px}.promotions-search-form .promotions-search{min-height:50px}}
+
+/* Comparação de preços: destaque discreto do menor preço encontrado */
+.promo-product-best{display:inline-flex;align-items:center;margin-left:7px;padding:4px 8px;border-radius:999px;background:#e8eee6;color:#315b3d;font:600 .68rem 'DM Sans',sans-serif}
