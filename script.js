@@ -254,45 +254,88 @@ function show(name) {
 
 
 
-// ---------- Promoções: acesso transparente às fontes públicas ----------
+// ---------- Promoções: fontes oficiais e catálogo atualizado ----------
 const promoSources = [
-  {id:'continente',name:'Continente',mark:'C',kind:'Folhetos e campanhas',group:'folhetos',url:'https://www.continente.pt/folhetos/',description:'Folhetos semanais, campanhas e ofertas da loja. Algumas condições podem depender do Cartão Continente.'},
-  {id:'pingodoce',name:'Pingo Doce',mark:'PD',kind:'Campanhas da loja',group:'folhetos',url:'https://www.pingodoce.pt/',description:'Consulta as campanhas e informação oficial. A disponibilidade dos folhetos pode variar por loja e região.'},
-  {id:'aldi',name:'ALDI',mark:'A',kind:'Oportunidades da semana',group:'folhetos',url:'https://www.aldi.pt/oportunidades-da-semana.html',description:'Oportunidades semanais e artigos com períodos de validade indicados pela cadeia.'},
-  {id:'lidl',name:'Lidl',mark:'L',kind:'Ofertas e folhetos',group:'folhetos',url:'https://www.lidl.pt/c/c831',description:'Promoções semanais, ofertas de fim de semana e folhetos especiais.'},
-  {id:'mercadona',name:'Mercadona',mark:'M',kind:'Preços e novidades',group:'precos',url:'https://www.mercadona.pt/',description:'Consulta o catálogo e as novidades. A cadeia privilegia preços estáveis, sem um folheto promocional regular.'}
+  {id:'continente',name:'Continente',mark:'C',kind:'Folhetos e campanhas',url:'https://www.continente.pt/folhetos/',description:'Folhetos semanais, campanhas e ofertas da loja.'},
+  {id:'pingo-doce',name:'Pingo Doce',mark:'PD',kind:'Campanhas da loja',url:'https://www.pingodoce.pt/',description:'Campanhas e informação oficial; sem feed público estruturado confirmado.'},
+  {id:'aldi',name:'ALDI',mark:'A',kind:'Oportunidades da semana',url:'https://www.aldi.pt/oportunidades-da-semana.html',description:'Produtos e preços publicados nas oportunidades semanais.'},
+  {id:'lidl',name:'Lidl',mark:'L',kind:'Ofertas e folhetos',url:'https://www.lidl.pt/c/c831',description:'Promoções semanais, ofertas de fim de semana e folhetos especiais.'},
+  {id:'mercadona',name:'Mercadona',mark:'M',kind:'Preços e novidades',url:'https://www.mercadona.pt/',description:'Catálogo e novidades; não publica um folheto promocional regular.'}
 ];
 let promoFilter = 'todos';
-function renderPromotions(){
+const promoDate = value => value ? new Date(value+'T12:00:00').toLocaleDateString('pt-PT') : '';
+const promoStatusLabel = source => {
+  if(!source) return 'Fonte oficial';
+  if(source.status==='ok') return source.item_count+' produtos recolhidos';
+  if(source.status==='unsupported') return 'Sem folheto promocional regular';
+  if(source.status==='error') return 'Última atualização com erro';
+  if(source.status==='partial') return 'Folheto oficial — extração parcial';
+  return 'A aguardar recolha';
+};
+async function renderPromotions(){
   const term = ($('promoSearch')?.value || '').trim().toLocaleLowerCase('pt');
-  const filters = [
-    {id:'todos',label:'Todos'},
-    {id:'folhetos',label:'Folhetos e campanhas'},
-    {id:'precos',label:'Preços e novidades'}
-  ];
+  const filters = [{id:'todos',label:'Todos'},{id:'aldi',label:'ALDI'},{id:'continente',label:'Continente'},{id:'pingo-doce',label:'Pingo Doce'},{id:'lidl',label:'Lidl'},{id:'mercadona',label:'Mercadona'}];
   $('promoFilters').replaceChildren(...filters.map(f => el('button',{
     type:'button',textContent:f.label,className:promoFilter===f.id?'on':'',
     onclick:()=>{promoFilter=f.id;renderPromotions();}
   })));
-  const rows = promoSources.filter(s =>
-    (promoFilter==='todos' || s.group===promoFilter) &&
-    (!term || (s.name+' '+s.kind+' '+s.description).toLocaleLowerCase('pt').includes(term))
-  );
-  $('promoStores').replaceChildren(...rows.map(s => {
-    const card=el('article',{className:'promo-store'},
+  $('promoProducts').replaceChildren(empty('A consultar as ofertas...'));
+  const [itemsResult,sourcesResult] = await Promise.all([
+    db.from('promotions').select('store,product_name,brand,current_price,previous_price,unit_label,category,valid_from,valid_until,source_url,source_updated_at,image_url')
+      .eq('is_active',true).order('store').order('product_name').limit(500),
+    db.from('promotion_sources').select('store,status,last_checked_at,last_success_at,item_count,message,source_url')
+  ]);
+  if(itemsResult.error) throw itemsResult.error;
+  if(sourcesResult.error) throw sourcesResult.error;
+  const items=itemsResult.data||[], sources=sourcesResult.data||[];
+  const sourceByStore=Object.fromEntries(sources.map(s=>[s.store,s]));
+  const matches=(value)=>!term||String(value||'').toLocaleLowerCase('pt').includes(term);
+  const stores=promoSources.filter(s=>(promoFilter==='todos'||promoFilter===s.id)&&matches(s.name+' '+s.kind+' '+s.description));
+  $('promoStores').replaceChildren(...stores.map(s=>{
+    const status=sourceByStore[s.id];
+    return el('article',{className:'promo-store'},
       el('div',{className:'promo-store-top'},
         el('span',{className:'promo-store-mark',textContent:s.mark,'aria-hidden':'true'}),
         el('span',{className:'promo-store-kind',textContent:s.kind})
       ),
       el('h3',{textContent:s.name}),
       el('p',{textContent:s.description}),
-      el('a',{className:'promo-store-link',href:s.url,target:'_blank',rel:'noopener noreferrer',textContent:'Abrir fonte oficial'})
+      el('a',{className:'promo-store-link',href:s.url,target:'_blank',rel:'noopener noreferrer',textContent:'Abrir fonte oficial'}),
+      el('small',{className:'promo-source-status',textContent:promoStatusLabel(status)})
     );
-    return card;
   }));
-  if(!rows.length) $('promoStores').append(empty('Não encontrei esse supermercado.'));
+  const shown=items.filter(p=>(promoFilter==='todos'||p.store===promoFilter)&&matches(p.product_name+' '+p.brand+' '+p.category));
+  $('promoCount').textContent=shown.length+' PRODUTOS';
+  const latest=sources.map(s=>s.last_checked_at).filter(Boolean).sort().at(-1);
+  $('promoSyncMeta').textContent=latest?'Última consulta automática: '+new Date(latest).toLocaleString('pt-PT')+'.':'Ainda não existe uma consulta automática registada.';
+  $('promoProducts').replaceChildren(...shown.map(p=>{
+    const store=promoSources.find(s=>s.id===p.store);
+    const discount=p.previous_price&&Number(p.previous_price)>Number(p.current_price)
+      ? Math.round((1-Number(p.current_price)/Number(p.previous_price))*100) : 0;
+    const visual=p.image_url?el('img',{src:p.image_url,alt:p.product_name,loading:'lazy'}):el('span',{textContent:store?.mark||'€','aria-hidden':'true'});
+    const prices=el('div',{className:'promo-product-prices'},
+      el('strong',{className:'promo-product-current',textContent:money(p.current_price)}),
+      ...(p.previous_price&&Number(p.previous_price)>Number(p.current_price)?[el('span',{className:'promo-product-previous',textContent:money(p.previous_price)})]:[])
+    );
+    const validity=[p.valid_from?'Desde '+promoDate(p.valid_from):'',p.valid_until?'Até '+promoDate(p.valid_until):''].filter(Boolean).join(' · ');
+    return el('article',{className:'promo-product'},
+      el('div',{className:'promo-product-visual'},visual),
+      el('div',{className:'promo-product-copy'},
+        el('div',{className:'promo-product-topline'},
+          el('span',{className:'promo-product-store',textContent:store?.name||p.store}),
+          ...(discount?[el('span',{className:'promo-product-discount',textContent:'-'+discount+'%')]:[])
+        ),
+        el('h3',{textContent:p.product_name}),
+        prices,
+        ...(p.unit_label?[el('p',{className:'promo-product-unit',textContent:p.unit_label})]:[]),
+        ...(validity?[el('p',{className:'promo-product-validity',textContent:validity})]:[]),
+        el('a',{className:'promo-product-source',href:p.source_url,target:'_blank',rel:'noopener noreferrer',textContent:'Ver na loja ↗'})
+      )
+    );
+  }));
+  if(!shown.length) $('promoProducts').append(empty(items.length?'Não encontrei produtos com estes critérios.':'Ainda não existem produtos recolhidos nesta fonte.'));
 }
-$('promoSearch').oninput = renderPromotions;
+$('promoSearch').oninput = () => renderPromotions().catch(e=>toast('Não foi possível carregar as promoções.'));
 
 function openProduct(p) {
   editing = p || null;
