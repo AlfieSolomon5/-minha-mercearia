@@ -863,7 +863,7 @@ $('loginForm').onsubmit = async e => {
   $('loginError').textContent = '';
   const {data, error} = await db.auth.signInWithPassword({email:$('email').value.trim(), password:$('password').value});
   if (error) $('loginError').textContent = 'Email ou palavra-passe incorretos, ou sem ligação.';
-  else enter(data.session);
+  else { document.activeElement?.blur(); enter(data.session); }
 };
 $('accountBtn').onclick = () => $('accountDialog').showModal();
 $('logout').onclick = async () => { await db.auth.signOut(); location.reload(); };
