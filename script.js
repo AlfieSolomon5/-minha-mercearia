@@ -246,7 +246,7 @@ function show(name) {
   screen = name;
   document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== name);
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === name));
-  $('fab').hidden = name === 'lista' || name === 'historico';
+  $('fab').hidden = name === 'lista' || name === 'historico' || name === 'promocoes';
   window.scrollTo(0, 0);
   if (name === 'historico') renderHistory().catch(e => toast(e.message));
   if (name === 'promocoes') renderPromotions();
