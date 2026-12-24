@@ -1,7 +1,7 @@
 // Guarda a casca da app para abrir depressa. Os dados vêm sempre do Supabase.
 // Primeiro tenta a rede, para a família ter sempre a versão mais recente.
-const CACHE = 'mercearia-v1';
-const SHELL = ['/', '/index.html', '/style.css', '/script.js', '/manifest.webmanifest', '/icons/icon-192.png'];
+const CACHE = 'mercearia-v2';
+const SHELL = ['/', '/index.html', '/style.css', '/script.js', '/fatura.js', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
