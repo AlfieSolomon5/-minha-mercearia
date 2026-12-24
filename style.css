@@ -1541,3 +1541,41 @@ body{width:100%;min-width:0;overflow-x:hidden}
 @media(max-width:380px){
   #app>nav[aria-label="Navegação principal"] button{font-size:.52rem}
 }
+
+
+/* Catálogo de ofertas recolhidas de fontes oficiais */
+.promotions-live{display:flex;flex-direction:column;gap:12px}
+.promotions-sync-meta{margin:-5px 0 0;color:var(--muted);font-size:.73rem;line-height:1.45}
+.promotions-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.promo-product{
+  display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center;
+  min-width:0;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--paper)
+}
+.promo-product-visual{
+  width:76px;height:76px;display:grid;place-items:center;overflow:hidden;
+  border-radius:12px;background:#f2efe7;color:#9a896b;font:500 1.25rem var(--serif)
+}
+.promo-product-visual img{width:100%;height:100%;object-fit:contain}
+.promo-product-copy{min-width:0}
+.promo-product-topline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+.promo-product-store{color:#8a7654;font-size:.59rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.promo-product-discount{
+  padding:3px 6px;border-radius:20px;background:#e8eee7;color:#315b3d;
+  font-size:.58rem;font-weight:700
+}
+.promo-product h3{margin:0 0 7px;color:var(--forest);font-size:.84rem;font-weight:600;line-height:1.3}
+.promo-product-prices{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.promo-product-current{color:var(--forest);font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums}
+.promo-product-previous{color:var(--muted);font-size:.72rem;text-decoration:line-through}
+.promo-product-unit,.promo-product-validity{
+  margin-top:4px;color:var(--muted);font-size:.66rem;line-height:1.35
+}
+.promo-product-source{
+  display:inline-block;margin-top:6px;color:#78633e;font-size:.65rem;font-weight:700;text-decoration:none
+}
+.promo-source-status{margin-top:5px;color:var(--muted);font-size:.65rem;line-height:1.35}
+@media(max-width:700px){.promotions-products{grid-template-columns:1fr}}
+@media(max-width:380px){
+  .promo-product{grid-template-columns:64px minmax(0,1fr);gap:10px;padding:10px}
+  .promo-product-visual{width:64px;height:64px}
+}
