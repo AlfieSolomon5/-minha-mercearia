@@ -387,9 +387,14 @@ async function renderPromotions(){
     const wordMatch=searchTokens.length>0 && searchTokens.every(qt=>productNameTokens.some(pt=>matchesToken(qt,pt)));
     const categoryText=categoryTokens.join(' ');
     const isProduceMatch = produce
-      ? productNameTokens.some(pt=>produce.terms.some(term=>matchesToken(term,pt))) &&
-        !produce.excluded.some(term=>productNameTokens.includes(normalizeSearch(term))) &&
-        !/sumo|suco|nectar|iogurte|bolo|bolacha|compota|refrigerante|bebida|gelado|chocolate|aroma|essencia/.test(categoryText)
+      ? (() => {
+          const exactProduceToken = productNameTokens.some(pt=>produce.terms.includes(pt));
+          const startsWithProduce = productNameTokens.length>0 && produce.terms.includes(productNameTokens[0]);
+          const fruitCategory = /(^| )(fruta|frutas|hortofruticola|hortofruticolas|frescos|frescas)( |$)/.test(categoryText);
+          const forbidden = produce.excluded.some(term=>productNameTokens.includes(normalizeSearch(term)));
+          const transformedCategory = /sumo|suco|nectar|iogurte|lacteo|bolo|bolacha|compota|refrigerante|bebida|gelado|chocolate|aroma|essencia|sobremesa|doce/.test(categoryText);
+          return exactProduceToken && (startsWithProduce || fruitCategory) && !forbidden && !transformedCategory;
+        })()
       : true;
     p._main=true;
     return hasPrice && wordMatch && isProduceMatch &&
