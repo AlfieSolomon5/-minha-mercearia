@@ -1310,3 +1310,265 @@ nav button{
   .home-capture-action{padding:11px 10px}
   .home-capture-action strong{font-size:.75rem}
 }
+
+
+/* =========================================================
+   DESPENSA E LISTA — LEITURA RÁPIDA E AÇÕES TÁTEIS
+   Apenas apresentação: mantém os elementos e eventos existentes.
+========================================================= */
+.stock-list{
+  gap:9px;
+  border-top:0;
+}
+.stock-list .item{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 42px 38px 42px;
+  gap:9px;
+  align-items:center;
+  min-height:82px;
+  margin:0;
+  padding:12px 13px 12px 16px;
+  border:1px solid #E5E0D7;
+  border-radius:17px;
+  background:rgba(252,251,249,.88);
+  box-shadow:0 3px 12px rgba(37,43,35,.025);
+  transition:border-color .2s ease,background .2s ease,transform .2s ease;
+}
+.stock-list .item:hover{
+  border-color:#C9D0C5;
+  background:#FFFEFC;
+  transform:translateY(-1px);
+}
+.stock-list .item .info{
+  min-height:52px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:4px;
+  padding-right:4px;
+}
+.stock-list .item .info strong{
+  color:#263D31;
+  font-size:.98rem;
+  font-weight:650;
+  line-height:1.25;
+  letter-spacing:-.015em;
+}
+.stock-list .item .info small{
+  font-size:.72rem;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+.stock-list .item .info small.warn{
+  color:#B85D3F!important;
+  font-weight:600;
+}
+.stock-list .round{
+  width:40px;
+  height:40px;
+  min-height:40px;
+  font-size:1.25rem;
+  background:#F8F6F1;
+}
+.stock-list .round.fill{
+  background:#263D31;
+}
+.stock-list .qty{
+  min-width:0;
+  color:#263D31;
+  font-size:.96rem;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+.stock-list .empty{
+  border:1px dashed #D8D1C4;
+  border-radius:18px;
+  background:rgba(252,251,249,.55);
+}
+.stock-summary{
+  margin-top:9px;
+  padding:18px 19px;
+  border:1px solid #E2DDD3;
+  border-radius:20px;
+  background:linear-gradient(135deg,#F0EEE7 0%,#FAF8F3 100%);
+}
+.stock-summary strong{
+  color:#263D31;
+  font:500 1.45rem var(--serif);
+  font-variant-numeric:tabular-nums;
+}
+
+/* Lista de compras: cada linha funciona como uma unidade visual */
+.shopping-list{
+  gap:8px;
+  border-top:0;
+}
+.shopping-list .item{
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr) auto 38px;
+  gap:10px;
+  align-items:center;
+  min-height:76px;
+  margin:0;
+  padding:11px 12px;
+  border:1px solid #E5E0D7;
+  border-radius:17px;
+  background:rgba(252,251,249,.9);
+  transition:background .2s ease,border-color .2s ease,opacity .2s ease;
+}
+.shopping-list .item .tick{
+  width:36px;
+  height:36px;
+  min-height:36px;
+  border:1.5px solid #A9B2A6;
+  background:#FFFEFC;
+  color:#fff;
+  font-size:1rem;
+  font-weight:700;
+}
+.shopping-list .item .info{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:3px;
+  min-height:48px;
+  text-align:left;
+}
+.shopping-list .item .info strong{
+  color:#263D31;
+  font-size:.94rem;
+  font-weight:650;
+  line-height:1.25;
+}
+.shopping-list .item .info small{
+  font-size:.7rem;
+  line-height:1.35;
+}
+.shopping-list .item>span{
+  color:#5F665D;
+  font-size:.82rem;
+  font-weight:650;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.shopping-list .item .close{
+  width:36px;
+  height:36px;
+  min-height:36px;
+  border-radius:50%;
+  background:transparent;
+  color:#918B80;
+  font-size:1.25rem;
+}
+.shopping-list .item .close:hover{
+  background:#F5E9E2;
+  color:#B85D3F;
+}
+.shopping-list .item.done{
+  border-color:#DDE4D9;
+  background:#F0F3ED;
+}
+.shopping-list .item.done .tick{
+  border-color:#52745B;
+  background:#52745B;
+}
+.shopping-list .item.done .info strong{
+  color:#81877D;
+  text-decoration:line-through;
+  text-decoration-thickness:1px;
+}
+.shopping-list .item.done .info small{
+  color:#92968D;
+}
+.shopping-list .item.done>span{
+  color:#81877D;
+}
+.shopping-list .empty{
+  border:1px dashed #D8D1C4;
+  border-radius:18px;
+  background:rgba(252,251,249,.55);
+}
+.shopping-stock-up{
+  margin-top:5px;
+  box-shadow:0 8px 20px rgba(38,61,49,.12);
+}
+#clearDone{
+  min-height:44px;
+  margin-top:0;
+}
+.shopping-add-panel{
+  border:1px solid #E3DED4;
+  border-radius:21px;
+  background:linear-gradient(145deg,#F0EEE7 0%,#FAF8F3 100%);
+  padding:19px;
+}
+.shopping-add-panel>p{
+  margin:10px 0 0;
+  color:#77736A;
+  font-size:.76rem;
+  line-height:1.45;
+}
+.shopping-form input{
+  min-width:0;
+  background:#FFFEFC;
+}
+.shopping-list-heading{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:12px;
+}
+.shopping-list-heading h2{
+  margin-top:4px;
+  color:#263D31;
+}
+.shopping-list-note{
+  max-width:130px;
+  color:#8A857B;
+  font-size:.59rem;
+  font-weight:700;
+  line-height:1.35;
+  letter-spacing:.08em;
+  text-align:right;
+}
+.stock-list .round:focus-visible,
+.shopping-list .tick:focus-visible,
+.shopping-list .close:focus-visible{
+  outline:3px solid rgba(74,124,89,.25);
+  outline-offset:3px;
+}
+@media(max-width:520px){
+  .stock-list{gap:7px}
+  .stock-list .item{
+    grid-template-columns:minmax(0,1fr) 38px 31px 38px;
+    gap:6px;
+    min-height:76px;
+    padding:10px 9px 10px 12px;
+    border-radius:15px;
+  }
+  .stock-list .item .info strong{font-size:.91rem}
+  .stock-list .item .info small{font-size:.68rem}
+  .stock-list .round{width:36px;height:36px;min-height:36px}
+  .stock-list .qty{font-size:.88rem}
+  .shopping-list{gap:7px}
+  .shopping-list .item{
+    grid-template-columns:38px minmax(0,1fr) auto 32px;
+    gap:7px;
+    min-height:70px;
+    padding:9px 8px;
+    border-radius:15px;
+  }
+  .shopping-list .item .tick{width:34px;height:34px;min-height:34px}
+  .shopping-list .item .info strong{font-size:.88rem}
+  .shopping-list .item .info small{font-size:.66rem}
+  .shopping-list .item>span{font-size:.76rem}
+  .shopping-list .item .close{width:32px;height:36px;min-height:36px}
+  .shopping-add-panel{padding:16px;border-radius:18px}
+  .shopping-list-note{font-size:.55rem;max-width:112px}
+}
+@media(max-width:360px){
+  .stock-list .item{grid-template-columns:minmax(0,1fr) 34px 27px 34px;gap:4px}
+  .stock-list .round{width:33px;height:33px;min-height:33px}
+  .shopping-list .item{grid-template-columns:34px minmax(0,1fr) auto 30px;gap:5px}
+  .shopping-list .item>span{font-size:.7rem}
+}
