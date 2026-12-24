@@ -772,3 +772,40 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !$
 db.auth.getSession().then(({data}) => enter(data.session));
 
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+
+// ---------- Avisos de validade (notificações, gratuitas) ----------
+const VAPID_PUBLIC = "BNNNnm1_cOgvi74ky_Yg6cDAMBColu3os7n6iEZT3JItxU4hzEG8ifkAcYYCpf3NHhxUAg7DhmxejoUl5WsKXwQ";
+const b64ToBytes = b => Uint8Array.from(atob(b.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+
+async function pushState() {
+  const btn = $('pushBtn');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  btn.hidden = false;
+  btn.textContent = sub && Notification.permission === 'granted' ? 'Avisos de validade: ativos' : 'Ativar avisos de validade';
+  btn.dataset.on = sub ? '1' : '';
+}
+
+$('pushBtn').onclick = async () => {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && Notification.permission === 'granted') {
+      await q(db.from('push_subscriptions').delete().eq('endpoint', sub.endpoint));
+      await sub.unsubscribe();
+      toast('Avisos desligados.');
+    } else {
+      if (await Notification.requestPermission() !== 'granted') return toast('Sem permissão. Ativa as notificações da app nas Definições do iPhone.');
+      sub = sub || await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64ToBytes(VAPID_PUBLIC)});
+      const j = sub.toJSON();
+      await q(db.from('push_subscriptions').upsert({endpoint:j.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth}));
+      toast('Avisos ativos: recebes um aviso de manhã quando algo estiver a expirar.');
+    }
+  } catch (e) {
+    toast('Não foi possível ativar os avisos. No iPhone, a app tem de estar instalada no ecrã principal.');
+  }
+  pushState().catch(() => {});
+};
+if ('serviceWorker' in navigator) window.addEventListener('load', () => setTimeout(() => pushState().catch(() => {}), 1500));
