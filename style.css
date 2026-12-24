@@ -1579,3 +1579,6 @@ body{width:100%;min-width:0;overflow-x:hidden}
   .promo-product{grid-template-columns:64px minmax(0,1fr);gap:10px;padding:10px}
   .promo-product-visual{width:64px;height:64px}
 }
+
+/* Folhetos sem preços individuais confirmados */
+.promo-product-current.promo-leaflet-label{font-size:.78rem;font-weight:700;letter-spacing:.01em;color:#78633e}
