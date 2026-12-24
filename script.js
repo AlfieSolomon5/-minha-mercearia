@@ -314,7 +314,7 @@ async function renderPromotions(){
       ? Math.round((1-Number(p.current_price)/Number(p.previous_price))*100) : 0;
     const visual=p.image_url?el('img',{src:p.image_url,alt:p.product_name,loading:'lazy'}):el('span',{textContent:store?.mark||'€','aria-hidden':'true'});
     const prices=el('div',{className:'promo-product-prices'},
-      el('strong',{className:'promo-product-current',textContent:p.current_price==null?'Consultar folheto':money(p.current_price)}),
+      el('strong',{className:'promo-product-current'+(p.current_price==null?' promo-leaflet-label':''),textContent:p.current_price==null?'Consultar folheto':money(p.current_price)}),
       ...(p.previous_price&&Number(p.previous_price)>Number(p.current_price)?[el('span',{className:'promo-product-previous',textContent:money(p.previous_price)})]:[])
     );
     const validity=[p.valid_from?'Desde '+promoDate(p.valid_from):'',p.valid_until?'Até '+promoDate(p.valid_until):''].filter(Boolean).join(' · ');
