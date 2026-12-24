@@ -1315,7 +1315,7 @@ dialog form>.between{background:#FCFBF9}
   border:1px solid transparent;
   border-radius:15px;
   color:rgba(255,255,255,.72);
-  font-size:clamp(.68rem,.9vw,.8rem);
+  font-size:clamp(.74rem,1vw,.86rem);
   font-weight:600;
   letter-spacing:-.01em;
   white-space:nowrap;
@@ -1338,7 +1338,7 @@ dialog form>.between{background:#FCFBF9}
   #app>nav[aria-label="Navegação principal"] button{
     height:50px;
     min-height:50px;
-    font-size:.82rem;
+    font-size:.88rem;
   }
 }
 @media(max-width:600px){
@@ -1354,11 +1354,11 @@ dialog form>.between{background:#FCFBF9}
     min-height:47px;
     padding:0 2px;
     border-radius:13px;
-    font-size:clamp(.59rem,2.25vw,.7rem);
+    font-size:clamp(.64rem,2.45vw,.75rem);
     letter-spacing:-.025em;
   }
 }
 @media(max-width:360px){
   #app>nav[aria-label="Navegação principal"]{width:calc(100% - 20px);gap:2px;padding:5px}
-  #app>nav[aria-label="Navegação principal"] button{font-size:.57rem}
+  #app>nav[aria-label="Navegação principal"] button{font-size:.61rem}
 }
