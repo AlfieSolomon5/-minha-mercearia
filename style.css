@@ -1599,3 +1599,13 @@ body{width:100%;min-width:0;overflow-x:hidden}
 .promo-add-button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;margin-top:8px;padding:0 12px;border:1px solid #d8dfd5;border-radius:999px;background:#edf1e9;color:#315b3d;font:600 .68rem 'DM Sans',sans-serif;cursor:pointer}
 .promo-add-button:active{transform:scale(.98)}
 @media(max-width:700px){.promo-comparisons-list{grid-template-columns:1fr}}
+
+
+/* Pesquisa de promoções por produto */
+.promotions-search-form{display:flex;align-items:stretch;gap:10px;margin:22px 0 8px}
+.promotions-search-form .promotions-search{flex:1;min-width:0}
+.promotions-search-form .promotions-search input{width:100%;min-width:0}
+.promo-search-button{flex:0 0 auto;border:0;border-radius:16px;padding:0 22px;background:var(--green,#173f35);color:#fff;font:600 14px 'DM Sans',sans-serif;cursor:pointer;min-height:54px}
+.promotions-search-hint{margin:0 0 18px;color:var(--muted,#77766d);font-size:12px}
+.promotions-filters{margin:0 0 22px}
+@media(max-width:480px){.promotions-search-form{gap:7px}.promo-search-button{padding:0 15px;min-height:50px}.promotions-search-form .promotions-search{min-height:50px}}
