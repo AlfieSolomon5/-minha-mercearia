@@ -392,6 +392,24 @@ async function renderPromotions(){
     // (ou a sua categoria). Não basta aparecer como ingrediente no fim do nome.
     const wordMatch=searchTokens.length>0 && (mainProductMatch || categoryProductMatch) && remainingTermsMatch;
     const categoryText=categoryTokens.join(' ');
+    const productNameText=productNameTokens.join(' ');
+    // Termos que indicam receita, refeição preparada, sabor ou transformação
+    // do produto pesquisado. Aplicam-se a todas as pesquisas, não só a fruta.
+    const derivativeTerms = [
+      'bolonhesa','carbonara','pesto','lasanha','pizza','recheado','recheada',
+      'recheados','recheadas','com molho','molho','preparado','preparada',
+      'preparados','preparadas','pronto','pronta','prontos','prontas',
+      'refeicao','refeicoes','refeicao pronta','com sabor','sabor','aroma',
+      'essencia','iogurte','bebida','nectar','sumo','suco','refrigerante',
+      'sobremesa','bolo','bolacha','biscoito','gelado','chocolate','creme',
+      'compota','geleia','doce','sopa','pure','polpa','concentrado',
+      'conserva','enlatado','snack','barra','papas'
+    ];
+    const derivativeInName=derivativeTerms.some(term=>{
+      const normalized=normalizeSearch(term);
+      return (' '+productNameText+' ').includes(' '+normalized+' ');
+    });
+    const derivativeCategory=/refeicao|prato preparado|sobremesa|padaria|pastelaria|bebida|lacteo|congelado preparado/.test(categoryText);
     const isProduceMatch = produce
       ? (() => {
           const exactProduceToken = productNameTokens.some(pt=>produce.terms.includes(pt));
@@ -403,7 +421,7 @@ async function renderPromotions(){
         })()
       : true;
     p._main=true;
-    return hasPrice && wordMatch && isProduceMatch &&
+    return hasPrice && wordMatch && !derivativeInName && !derivativeCategory && isProduceMatch &&
       (promoFilter==='todos'||p.store===promoFilter);
   });
   shown.sort((a,b)=>Number(a.current_price)-Number(b.current_price));
