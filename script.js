@@ -229,10 +229,16 @@ function renderExpenses() {
 
 async function renderHistory() {
   const rows = await q(db.from('stock_movements').select('*').order('created_at', {ascending:false}).limit(100));
-  $('movementList').replaceChildren(...rows.map(m => el('div', {className:'item'},
-    el('div', {className:'info'}, el('strong', {textContent:m.product_name}),
-      el('small', {textContent:new Date(m.created_at).toLocaleString('pt-PT')})),
-    el('span', {textContent:m.movement_type + ' ' + num(m.quantity)}))));
+  $('movementList').replaceChildren(...rows.map(m => {
+    const type = String(m.movement_type || '');
+    const movementClass = /sa[ií]da|ajuste\s*\(-\)/i.test(type)
+      ? 'movement-out'
+      : /ajuste/i.test(type) ? 'movement-adjustment' : 'movement-in';
+    return el('div', {className:'item'},
+      el('div', {className:'info'}, el('strong', {textContent:m.product_name}),
+        el('small', {textContent:new Date(m.created_at).toLocaleString('pt-PT')})),
+      el('span', {className:'movement-badge ' + movementClass, textContent:type + ' ' + num(m.quantity)}));
+  }));
   if (!rows.length) $('movementList').append(empty('Ainda não há movimentos.'));
 }
 
