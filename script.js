@@ -344,9 +344,15 @@ async function renderPromotions(){
     const hasPrice=p.current_price!=null && Number(p.current_price)>0;
     const isProduct=!/folheto|campanha/i.test(p.category||'') && !/folheto|campanha/i.test(p.product_name||'');
     const productAndBrand = normalizeSearch((p.product_name||'')+' '+(p.brand||'')).split(/\s+/).filter(Boolean);
-    const searchableTokens = new Set(productAndBrand);
-    const exactWordMatch = queryTokens.every(token=>searchableTokens.has(token));
-    return hasPrice && isProduct && exactWordMatch && (promoFilter==='todos'||p.store===promoFilter);
+    const searchableTokens = productAndBrand;
+    // Aceita singular/plural e pequenas variações flexionais sem procurar substrings arbitrárias.
+    const tokenMatches = queryToken => searchableTokens.some(productToken =>
+      productToken === queryToken ||
+      (queryToken.length >= 4 && productToken.startsWith(queryToken) && productToken.length - queryToken.length <= 3) ||
+      (productToken.length >= 4 && queryToken.startsWith(productToken) && queryToken.length - productToken.length <= 3)
+    );
+    const wordMatch = queryTokens.every(tokenMatches);
+    return hasPrice && isProduct && wordMatch && (promoFilter==='todos'||p.store===promoFilter);
   });
   shown.sort((a,b)=>Number(a.current_price)-Number(b.current_price));
   $('promoResultsTitle').textContent='Resultados para «'+rawTerm+'»';
