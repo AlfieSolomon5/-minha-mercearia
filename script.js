@@ -40,15 +40,18 @@ async function q(request) {
   return data;
 }
 
-// Executa uma ação de cada vez (evita toques duplos) e volta a ler os dados.
-async function run(action) {
-  if (busy) return;
-  busy = true;
-  try { await action(); }
-  catch (e) { toast('Não foi possível guardar: ' + e.message); }
-  try { await load(); }
-  catch (e) { toast('Sem ligação à mercearia: ' + e.message); }
-  busy = false;
+// Executa as ações em fila, uma de cada vez (nenhum toque se perde) e volta a ler os dados.
+let queue = Promise.resolve();
+function run(action) {
+  queue = queue.then(async () => {
+    busy = true;
+    try { await action(); }
+    catch (e) { toast('Não foi possível guardar: ' + e.message); }
+    try { await load(); }
+    catch (e) { toast('Sem ligação à mercearia: ' + e.message); }
+    busy = false;
+  });
+  return queue;
 }
 
 async function load() {
