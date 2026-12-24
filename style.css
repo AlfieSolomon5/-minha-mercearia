@@ -1362,3 +1362,46 @@ dialog form>.between{background:#FCFBF9}
   #app>nav[aria-label="Navegação principal"]{width:calc(100% - 20px);gap:2px;padding:5px}
   #app>nav[aria-label="Navegação principal"] button{font-size:.61rem}
 }
+
+
+/* Perfil: acesso discreto no cabeçalho e ações de conta agrupadas */
+.home-screen .hero{position:relative}
+.account-trigger{
+  position:absolute;top:22px;right:22px;z-index:2;
+  width:46px;height:46px;min-height:46px;border-radius:50%;
+  display:grid;place-items:center;
+  color:var(--gold);font-size:25px;line-height:1;
+  border:1px solid rgba(217,196,154,.58);
+  background:rgba(255,255,255,.07);
+  transition:background .18s ease,transform .18s ease;
+}
+.account-trigger:active{transform:scale(.96)}
+.account-trigger:focus-visible,.account-action:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.account-dialog{
+  width:min(440px,calc(100% - 28px));max-height:min(80dvh,620px);
+  margin:auto;border:1px solid rgba(38,61,49,.12);border-radius:24px;
+  padding:24px;background:var(--paper);color:var(--ink);
+  box-shadow:0 24px 80px rgba(13,31,24,.24);
+}
+.account-dialog::backdrop{background:rgba(13,27,21,.58);backdrop-filter:blur(4px)}
+.account-dialog h2{margin:4px 0 0;font:500 1.65rem var(--serif);color:var(--forest)}
+.account-dialog .section-kicker{font-size:.68rem;letter-spacing:.13em;text-transform:uppercase;color:#8c7854}
+.account-intro{margin:12px 0 18px;color:var(--muted);font-size:.9rem;line-height:1.55}
+.account-actions{display:flex;flex-direction:column;gap:9px}
+.account-action{
+  width:100%;min-height:70px;padding:12px 13px;
+  display:grid;grid-template-columns:42px minmax(0,1fr) 18px;align-items:center;gap:12px;
+  text-align:left;border:1px solid var(--line);border-radius:15px;background:#fffefa;
+}
+.account-action-icon{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#edf0e9;color:var(--forest);font-size:22px}
+.account-action strong{display:block;color:var(--forest);font-size:.96rem;font-weight:700}
+.account-action small{margin-top:3px;font-size:.75rem;line-height:1.35}
+.account-chevron{color:#9a8050;font:1.7rem var(--serif);text-align:center}
+.account-action.account-logout{margin-top:7px;background:#faf5f0;border-color:#eadbd0}
+.account-logout .account-action-icon{background:#f2e7df;color:var(--copper)}
+.account-logout strong{color:var(--copper)}
+@media(max-width:760px){
+  .account-trigger{top:17px;right:17px;width:43px;height:43px;min-height:43px}
+  .account-dialog{width:100%;max-width:480px;margin:auto auto 0;border-radius:24px 24px 0 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
+  .account-action{min-height:68px}
+}
