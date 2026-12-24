@@ -895,3 +895,46 @@ $('pushBtn').onclick = async () => {
   pushState().catch(() => {});
 };
 if ('serviceWorker' in navigator) window.addEventListener('load', () => setTimeout(() => pushState().catch(() => {}), 1500));
+
+
+// ---------- Convite de familiares ----------
+const FN = SUPABASE_URL + '/functions/v1/convite';
+const callInvite = async (body, token) => {
+  const r = await fetch(FN, {method:'POST', headers:{'Content-Type':'application/json', ...(token ? {Authorization:'Bearer ' + token} : {})}, body:JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erro || 'Sem ligação.');
+  return j;
+};
+
+$('invToggle').onclick = () => {
+  const on = $('inviteForm').hidden;
+  $('inviteForm').hidden = !on;
+  $('loginForm').hidden = on;
+  $('invToggle').textContent = on ? 'Já tenho conta' : 'Tenho um convite';
+};
+$('inviteForm').onsubmit = async e => {
+  e.preventDefault();
+  $('invError').textContent = '';
+  try {
+    const email = $('invEmail').value.trim(), password = $('invPass').value;
+    await callInvite({action:'entrar', code:$('invCode').value, email, password});
+    const {data, error} = await db.auth.signInWithPassword({email, password});
+    if (error) throw new Error('Conta criada. Volta atrás e entra com o teu email.');
+    enter(data.session);
+  } catch (err) { $('invError').textContent = err.message; }
+};
+
+$('inviteBtn').onclick = async () => {
+  $('invInfo').textContent = 'A criar convite...';
+  $('invOut').hidden = true; $('invShare').hidden = true;
+  $('inviteDialog').showModal();
+  try {
+    const {data:{session}} = await db.auth.getSession();
+    const {code} = await callInvite({action:'criar'}, session.access_token);
+    $('invOut').textContent = code; $('invOut').hidden = false;
+    $('invInfo').textContent = 'Dá este código à pessoa. Vale 48 horas e só pode ser usado uma vez. Ela escolhe "Tenho um convite" no ecrã de entrada.';
+    const text = 'Convite para a Minha Mercearia. Abre ' + location.origin + ' , toca em "Tenho um convite" e usa o código ' + code + ' (vale 48 horas).';
+    $('invShare').hidden = false;
+    $('invShare').onclick = () => navigator.share ? navigator.share({text}).catch(() => {}) : navigator.clipboard.writeText(text).then(() => toast('Convite copiado.'));
+  } catch (err) { $('invInfo').textContent = 'Não foi possível criar o convite: ' + err.message; }
+};
