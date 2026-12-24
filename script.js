@@ -524,16 +524,25 @@ function upceToUpca(code) {
 async function lookupBarcodeProduct(code) {
   const {data:{session}} = await db.auth.getSession();
   if (!session?.access_token) throw new Error('Sessão não disponível.');
-  const response = await fetch(SUPABASE_URL + '/functions/v1/mercearia-produtos', {
-    method:'POST',
-    headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer ' + session.access_token},
-    body:JSON.stringify({code})
-  });
-  if (!response.ok) throw new Error('Pesquisa indisponível (' + response.status + ').');
-  const data = await response.json();
-  if (!data.found || !data.product) return null;
-  const p = data.product;
-  return {product:{...p,brands:p.brands || '',quantity:p.quantity || '',image_url:p.image_url || ''},name:String(p.name || '').trim(),code:String(p.code || code)};
+  const candidates = [code];
+  if (code.length === 8) {
+    const expanded = upceToUpca(code);
+    if (expanded && expanded !== code) candidates.push(expanded);
+  }
+  for (const candidate of candidates) {
+    const response = await fetch(SUPABASE_URL + '/functions/v1/mercearia-produtos', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer ' + session.access_token},
+      body:JSON.stringify({code:candidate})
+    });
+    if (!response.ok) throw new Error('Pesquisa indisponível (' + response.status + ').');
+    const data = await response.json();
+    if (data.found && data.product) {
+      const p = data.product;
+      return {product:{...p,brands:p.brands || '',quantity:p.quantity || '',image_url:p.image_url || ''},name:String(p.name || '').trim(),code:String(p.code || candidate)};
+    }
+  }
+  return null;
 }
 
 async function handleCode(code) {
