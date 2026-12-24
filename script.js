@@ -249,7 +249,7 @@ function show(name) {
   $('fab').hidden = name === 'lista' || name === 'historico' || name === 'promocoes';
   window.scrollTo(0, 0);
   if (name === 'historico') renderHistory().catch(e => toast(e.message));
-  if (name === 'promocoes') renderPromotions();
+  if (name === 'promocoes') renderPromotions().catch(() => toast('Não foi possível carregar as promoções.'));
 }
 
 
