@@ -1,6 +1,6 @@
 // Guarda a casca da app para abrir depressa. Os dados vêm sempre do Supabase.
 // Primeiro tenta a rede, para a família ter sempre a versão mais recente.
-const CACHE = 'mercearia-v2';
+const CACHE = 'mercearia-v3';
 const SHELL = ['/', '/index.html', '/style.css', '/script.js', '/fatura.js', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', e => {
@@ -19,4 +19,14 @@ self.addEventListener('fetch', e => {
       return res;
     }).catch(() => caches.match(e.request).then(r => r || caches.match('/index.html')))
   );
+});
+
+self.addEventListener('push', e => {
+  let d = {title:'Minha Mercearia', body:''};
+  try { d = e.data.json(); } catch (x) {}
+  e.waitUntil(self.registration.showNotification(d.title, {body:d.body, icon:'/icons/icon-192.png', badge:'/icons/icon-192.png', tag:'validade'}));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({type:'window', includeUncontrolled:true}).then(list => list.length ? list[0].focus() : clients.openWindow('/')));
 });
