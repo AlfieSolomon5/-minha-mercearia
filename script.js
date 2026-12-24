@@ -182,6 +182,7 @@ function renderShopping(entries) {
   const done = entries.filter(e => e.done);
   $('stockUp').hidden = !done.length;
   $('stockUp').textContent = 'Guardar na despensa (' + done.length + ')';
+  $('clearDone').hidden = !done.length;
 }
 
 async function stockUp(total) {
@@ -674,6 +675,14 @@ $('shopForm').onsubmit = e => {
     await q(db.from('shopping_items').insert({name, quantity:1}));
     $('shopName').value = '';
   });
+};
+$('clearDone').onclick = () => {
+  const done = shoppingEntries().filter(e => e.done);
+  if (!done.length || !confirm('Tirar da lista os ' + done.length + ' produtos marcados, sem os guardar na despensa?')) return;
+  done.forEach(e => { if (e.stockId) ticked.delete(e.stockId); });
+  const ids = done.filter(e => !e.stockId).map(e => e.id);
+  if (!ids.length) return render();
+  run(() => q(db.from('shopping_items').delete().in('id', ids)));
 };
 $('stockUp').onclick = () => { $('buyTotal').value = ''; $('buyDialog').showModal(); };
 $('buyForm').onsubmit = e => { e.preventDefault(); const t = Number($('buyTotal').value || 0); $('buyDialog').close(); run(() => stockUp(t)); };
