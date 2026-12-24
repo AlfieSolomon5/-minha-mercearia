@@ -886,7 +886,8 @@ async function pushState() {
   const reg = await navigator.serviceWorker.ready;
   const sub = await reg.pushManager.getSubscription();
   btn.hidden = false;
-  btn.textContent = sub && Notification.permission === 'granted' ? 'Avisos de validade: ativos' : 'Ativar avisos de validade';
+  btn.querySelector('strong').textContent = sub && Notification.permission === 'granted' ? 'Avisos de validade ativos' : 'Ativar avisos de validade';
+  btn.querySelector('small').textContent = sub && Notification.permission === 'granted' ? 'Recebes alertas neste dispositivo' : 'Receber alertas de produtos a expirar';
   btn.dataset.on = sub ? '1' : '';
 }
 
