@@ -865,6 +865,7 @@ $('loginForm').onsubmit = async e => {
   if (error) $('loginError').textContent = 'Email ou palavra-passe incorretos, ou sem ligação.';
   else enter(data.session);
 };
+$('accountBtn').onclick = () => $('accountDialog').showModal();
 $('logout').onclick = async () => { await db.auth.signOut(); location.reload(); };
 
 // Ao voltar à app, atualizar com o que a família entretanto mudou.
@@ -939,7 +940,7 @@ $('inviteForm').onsubmit = async e => {
   } catch (err) { $('invError').textContent = err.message; }
 };
 
-$('inviteBtn').onclick = async () => {
+$('inviteBtn').onclick = async () => { if ($('accountDialog').open) $('accountDialog').close();
   $('invInfo').textContent = 'A criar convite...';
   $('invOut').hidden = true; $('invShare').hidden = true;
   $('inviteDialog').showModal();
