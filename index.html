@@ -224,52 +224,33 @@
     <section id="promocoes" class="screen promotions-screen" hidden>
       <header class="promotions-intro">
         <div>
-          <span class="section-kicker">Comprar com mais intenção</span>
+          <span class="section-kicker">Encontrar e comparar para poupar</span>
           <h1>Promoções</h1>
-          <p>Uma porta de entrada para as campanhas e oportunidades dos supermercados.</p>
+          <p>Procura um produto e vê apenas as opções que estão em promoção.</p>
         </div>
         <span class="promotions-intro-mark" aria-hidden="true">03<br><i>POUPAR</i></span>
       </header>
 
-      <section class="promotions-note" aria-label="Informação sobre atualização">
-        <span class="promotions-note-icon" aria-hidden="true">✳</span>
-        <div>
-          <strong>Consulta sempre a fonte da loja</strong>
-          <p>Os preços apresentados vêm de páginas oficiais e podem variar por região, loja e cartão de fidelização. Confirma sempre as condições junto do supermercado.</p>
-        </div>
-      </section>
-
-      <div class="promotions-tools">
+      <form id="promoSearchForm" class="promotions-search-form">
         <label class="promotions-search" for="promoSearch">
           <span aria-hidden="true">⌕</span>
-          <input id="promoSearch" type="search" placeholder="Procurar supermercado" aria-label="Procurar supermercado">
+          <input id="promoSearch" type="search" placeholder="O que procuras? Ex.: azeite" aria-label="Pesquisar produto em promoção" autocomplete="off">
         </label>
+        <button class="promo-search-button" type="submit">Pesquisar</button>
+      </form>
+      <p class="promotions-search-hint">Escreve o nome do produto, por exemplo azeite, leite ou café.</p>
+      <div id="promoFilters" class="chips promotions-filters" aria-label="Filtrar por supermercado"></div>
+      <section class="promotions-live" aria-label="Resultados da pesquisa de promoções">
         <div class="promotions-section-heading">
-          <div><span class="promotions-overline">Canais de compra</span><h2>Escolhe o supermercado</h2></div>
-          <span class="promotions-section-index">01 / FONTES</span>
+          <div><span class="promotions-overline">Resultados da pesquisa</span><h2 id="promoResultsTitle">Produtos em promoção</h2></div>
+          <span id="promoCount" class="promotions-section-index">PESQUISA</span>
         </div>
-      </div>
-      <div id="promoFilters" class="chips promotions-filters" aria-label="Filtrar supermercados"></div>
-      <div id="promoStores" class="promotions-stores"></div>
-      <section class="promotions-comparisons" aria-label="Comparação de preços entre supermercados">
-        <div class="promotions-section-heading">
-          <div><span class="promotions-overline">Poupar na escolha</span><h2>Comparar preços</h2></div>
-          <span class="promotions-section-index">02 / COMPARAÇÃO</span>
-        </div>
-        <p class="promotions-sync-meta">Só comparamos produtos com nome e unidade compatíveis e preços confirmados em mais do que uma loja.</p>
-        <div id="promoComparisons" class="promo-comparisons-list"><p class="empty">A procurar produtos equivalentes...</p></div>
-      </section>
-      <section class="promotions-live" aria-label="Produtos e preços recolhidos">
-        <div class="promotions-section-heading">
-          <div><span class="promotions-overline">Dados recolhidos</span><h2>Ofertas publicadas</h2></div>
-          <span id="promoCount" class="promotions-section-index">A CARREGAR</span>
-        </div>
-        <p id="promoSyncMeta" class="promotions-sync-meta">A consultar os dados mais recentes.</p>
-        <div id="promoProducts" class="promotions-products"></div>
+        <p id="promoSyncMeta" class="promotions-sync-meta">Os resultados mostram apenas produtos com preço promocional confirmado.</p>
+        <div id="promoProducts" class="promotions-products"><p class="empty">Pesquisa um produto para ver as promoções disponíveis.</p></div>
       </section>
       <footer class="promotions-footer">
-        <strong>Atualização automática diária</strong>
-        <p>Os preços são recolhidos de fontes oficiais quando a estrutura pública permite. A última consulta e a origem são apresentadas para poderes confirmar os detalhes na loja.</p>
+        <strong>Preços com origem identificada</strong>
+        <p>Mostramos apenas ofertas com preço confirmado. A disponibilidade e as condições podem variar por loja, região ou cartão de fidelização; confirma sempre na fonte do supermercado.</p>
       </footer>
     </section>
 
