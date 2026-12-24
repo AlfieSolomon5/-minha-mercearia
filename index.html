@@ -281,6 +281,8 @@
   <div class="between"><h2>Ler código de barras</h2><button type="button" class="close" id="scanClose" aria-label="Fechar">×</button></div>
   <video id="scanVideo" playsinline muted></video>
   <p id="scanMsg" class="empty">Aponta a câmara ao código de barras.</p>
+  <button type="button" class="btn dark" id="scanPhoto">Tirar foto ao código</button>
+  <input id="scanPhotoFile" type="file" accept="image/*" capture="environment" hidden>
   <form id="codeForm" class="row">
     <input id="codeInput" inputmode="numeric" pattern="(?:[0-9]{8}|[0-9]{12,13})" placeholder="Ou escreve o número do código" aria-label="Número do código de barras">
     <button class="square" aria-label="Procurar">→</button>

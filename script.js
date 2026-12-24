@@ -432,11 +432,17 @@ async function startScan() {
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         return canvas;
       };
-      let errors = 0;
+      let errors = 0, frames = 0;
+      const started = Date.now();
       const loop = async () => {
         if (!alive) return;
         try {
           const results = await detector.detect(frame());
+          frames++;
+          if (!done && frames % 10 === 0) {
+            const slow = Date.now() - started > 12000;
+            $('scanMsg').textContent = (slow ? 'Ainda a procurar. Aproxima ou afasta um pouco, ou toca em "Tirar foto ao código". ' : 'Aponta ao código, a 15-20 cm, com boa luz. ') + '(' + engine + ', ' + frames + ' imagens)';
+          }
           errors = 0;
           if (results && results.length) found(results[0].rawValue);
         } catch (e) {
@@ -592,6 +598,38 @@ $('expiryQuick').onclick = e => {
 };
 
 $('scanBtn').onclick = startScan;
+
+// Plano B: uma foto parada costuma ler melhor do que o vídeo (foco automático do iPhone).
+async function photoDetector() {
+  const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
+  if ('BarcodeDetector' in window) {
+    try { const sup = await BarcodeDetector.getSupportedFormats(); if (FORMATS.some(f => sup.includes(f))) return new BarcodeDetector({formats:FORMATS}); } catch (e) {}
+  }
+  const mod = await import('https://cdn.jsdelivr.net/npm/barcode-detector@3.2.3/dist/es/ponyfill.min.js');
+  return new mod.BarcodeDetector({formats:FORMATS});
+}
+$('scanPhoto').onclick = () => $('scanPhotoFile').click();
+$('scanPhotoFile').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  $('scanMsg').textContent = 'A ler a foto...';
+  try {
+    const detector = await photoDetector();
+    const img = await createImageBitmap(file);
+    const tries = [1, 0.6, 0.35];
+    for (const k of tries) {
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const found = (await detector.detect(c)).map(r => String(r.rawValue || '').trim()).find(validCode);
+      if (found) { stopScan(); handleCode(found); return; }
+    }
+    $('scanMsg').textContent = 'Não consegui ler o código nesta foto. Tenta outra vez, mais perto e com boa luz, ou escreve o número.';
+  } catch (err) {
+    $('scanMsg').textContent = 'Não consegui ler a foto (' + (err && err.message ? err.message : 'erro') + '). Escreve o número do código.';
+  }
+};
 $('scanClose').onclick = stopScan;
 $('scanDialog').addEventListener('cancel', () => { if (scanStop) scanStop(); scanStop = null; });
 $('codeForm').onsubmit = e => {
