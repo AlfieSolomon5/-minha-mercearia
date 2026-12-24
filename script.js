@@ -323,17 +323,17 @@ async function renderPromotions(){
   const filters = [{id:'todos',label:'Todos'},{id:'aldi',label:'ALDI'},{id:'continente',label:'Continente'},{id:'pingo-doce',label:'Pingo Doce'},{id:'lidl',label:'Lidl'},{id:'mercadona',label:'Mercadona'}];
   $('promoFilters').replaceChildren(...filters.map(f => el('button',{
     type:'button',textContent:f.label,className:promoFilter===f.id?'on':'',
-    onclick:()=>{promoFilter=f.id;renderPromotions().catch(()=>toast('Não foi possível carregar as promoções.'));}
+    onclick:()=>{promoFilter=f.id;renderPromotions().catch(()=>toast('Não foi possível carregar os preços.'));}
   })));
   $('promoProducts').replaceChildren(empty(queryTokens.length?'A procurar promoções...':'Pesquisa um produto para ver as ofertas disponíveis.'));
   $('promoCount').textContent='PESQUISA';
   if(!queryTokens.length){
-    $('promoResultsTitle').textContent='Produtos em promoção';
+    $('promoResultsTitle').textContent='Produtos disponíveis';
     $('promoSyncMeta').textContent='Escreve o nome de um produto para veres apenas as ofertas com preço confirmado.';
     return;
   }
   const [itemsResult,sourcesResult] = await Promise.all([
-    db.from('promotions').select('store,product_name,brand,current_price,previous_price,unit_label,category,valid_from,valid_until,source_url,source_updated_at,image_url')
+    db.from('promotions').select('store,product_name,brand,current_price,previous_price,unit_label,unit_price_text,category,valid_from,valid_until,source_url,source_updated_at,image_url')
       .eq('is_active',true).order('store').order('product_name').limit(500),
     db.from('promotion_sources').select('store,last_checked_at')
   ]);
@@ -348,8 +348,9 @@ async function renderPromotions(){
     const exactWordMatch = queryTokens.every(token=>searchableTokens.has(token));
     return hasPrice && isProduct && exactWordMatch && (promoFilter==='todos'||p.store===promoFilter);
   });
+  shown.sort((a,b)=>Number(a.current_price)-Number(b.current_price));
   $('promoResultsTitle').textContent='Resultados para «'+rawTerm+'»';
-  $('promoCount').textContent=shown.length+' '+(shown.length===1?'OFERTA':'OFERTAS');
+  $('promoCount').textContent=shown.length+' '+(shown.length===1?'PREÇO':'PREÇOS');
   const latest=sources.map(s=>s.last_checked_at).filter(Boolean).sort().at(-1);
   $('promoSyncMeta').textContent=latest?'Preços com valor confirmado · última atualização: '+new Date(latest).toLocaleString('pt-PT')+'.':'A mostrar apenas produtos com preço promocional confirmado.';
   $('promoProducts').replaceChildren(...shown.map(p=>{
@@ -367,19 +368,21 @@ async function renderPromotions(){
       el('div',{className:'promo-product-copy'},
         el('div',{className:'promo-product-topline'},
           el('span',{className:'promo-product-store',textContent:store?.name||p.store}),
+          ...(shown.indexOf(p)===0?[el('span',{className:'promo-product-best',textContent:'Mais barato na pesquisa'})]:[]),
           ...(discount?[el('span',{className:'promo-product-discount',textContent:'-'+discount+'%'})]:[])
         ),
         el('h3',{textContent:p.product_name}),
         ...(p.brand?[el('p',{className:'promo-product-unit',textContent:p.brand})]:[]),
         prices,
         ...(p.unit_label?[el('p',{className:'promo-product-unit',textContent:p.unit_label})]:[]),
+        ...(p.unit_price_text?[el('p',{className:'promo-product-unit',textContent:p.unit_price_text})]:[]),
         ...(validity?[el('p',{className:'promo-product-validity',textContent:validity})]:[]),
-        el('a',{className:'promo-product-source',href:p.source_url,target:'_blank',rel:'noopener noreferrer',textContent:'Ver promoção na loja ↗'}),
+        el('a',{className:'promo-product-source',href:p.source_url,target:'_blank',rel:'noopener noreferrer',textContent:'Ver preço na loja ↗'}),
         el('button',{type:'button',className:'promo-add-button',textContent:'＋ Adicionar à lista',onclick:()=>addPromotionToShopping(p)})
       )
     );
   }));
-  if(!shown.length) $('promoProducts').append(empty('Não encontrei «'+rawTerm+'» como palavra do nome ou da marca de um produto com preço promocional confirmado. Experimenta outro termo ou remove o filtro de supermercado.'));
+  if(!shown.length) $('promoProducts').append(empty('Não encontrei «'+rawTerm+'» nos preços atualmente recolhidos. Experimenta outro termo ou remove o filtro de supermercado.'));
 }
 $('promoSearch').oninput = () => {
   if(!$('promoSearch').value.trim()) renderPromotions().catch(()=>toast('Não foi possível carregar as promoções.'));
