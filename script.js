@@ -353,25 +353,46 @@ async function renderPromotions(){
     livePriceCache.set(cacheKey,liveData);
   }
 
+  const searchTokens = queryTokens.filter(t => !['fruta','fruto','fresca','fresco','frescas','frescos'].includes(t));
   const matchesToken = (queryToken, productToken) =>
     productToken === queryToken ||
     (queryToken.length >= 4 && productToken.startsWith(queryToken) && productToken.length-queryToken.length <= 3) ||
     (productToken.length >= 4 && queryToken.startsWith(productToken) && queryToken.length-productToken.length <= 3);
 
-  const isFreshBananaQuery = queryTokens.length===1 && ['banana','bananas'].includes(queryTokens[0]);
+  // Produtos frescos: a palavra tem de identificar o produto principal,
+  // nunca apenas um ingrediente, aroma ou parte da descrição.
+  const produceProfiles = {
+    laranja: { terms:['laranja','laranjas'], excluded:['sumo','suco','nectar','néctar','iogurte','bolo','bolacha','compota','doce','geleia','refrigerante','bebida','xarope','aroma','essencia','essência','gelado','chocolate','recheio','chá','cha'] },
+    banana: { terms:['banana','bananas'], excluded:['sumo','suco','nectar','iogurte','bolo','bolacha','compota','doce','bebida','xarope','aroma','essencia','gelado','chocolate','papas','cereais'] },
+    maca: { terms:['maca','macas'], excluded:['sumo','suco','nectar','iogurte','bolo','bolacha','compota','doce','bebida','xarope','aroma','essencia','gelado','chocolate','puré','pure'] },
+    pera: { terms:['pera','peras'], excluded:['sumo','suco','nectar','iogurte','bolo','bolacha','compota','doce','bebida','xarope','aroma','essencia','gelado'] },
+    limao: { terms:['limao','limoes'], excluded:['sumo','suco','nectar','iogurte','bolo','bolacha','compota','doce','bebida','refrigerante','xarope','aroma','essencia','gelado','detergente','limpeza'] },
+    tangerina: { terms:['tangerina','tangerinas'], excluded:['sumo','suco','nectar','iogurte','bolo','bolacha','compota','doce','bebida','refrigerante','xarope','aroma','essencia','gelado'] },
+    morango: { terms:['morango','morangos'], excluded:['iogurte','bolo','bolacha','compota','doce','bebida','xarope','aroma','essencia','gelado','chocolate','recheio'] },
+    uva: { terms:['uva','uvas'], excluded:['sumo','suco','nectar','iogurte','bolo','bolacha','compota','doce','bebida','vinagre','gelado','chocolate'] },
+    tomate: { terms:['tomate','tomates'], excluded:['polpa','molho','ketchup','sopa','sumo','suco','concentrado','conserva','enlatado'] },
+    batata: { terms:['batata','batatas'], excluded:['frita','fritas','chips','puré','pure','congelada','congeladas','snack'] },
+    cebola: { terms:['cebola','cebolas'], excluded:['sopa','molho','desidratada','desidratadas','em po','em pó'] },
+    cenoura: { terms:['cenoura','cenouras'], excluded:['sopa','sumo','suco','bolo','puré','pure'] },
+    alface: { terms:['alface'], excluded:['semente','sementes'] },
+    pepino: { terms:['pepino','pepinos'], excluded:['conserva','pickles','picles'] }
+  };
+  const produceKey = searchTokens[0];
+  const produce = produceProfiles[produceKey] || Object.values(produceProfiles).find(profile => profile.terms.includes(produceKey));
+  const isProduceSearch = !!produce;
   const shown = (liveData.products || []).filter(p=>{
     const hasPrice=p.current_price!=null && Number(p.current_price)>0;
-    const productNameTokens=normalizeSearch(p.product_name).split(/\s+/).filter(Boolean);
-    const categoryTokens=normalizeSearch(p.category).split(/\s+/).filter(Boolean);
-    const searchableTokens=normalizeSearch((p.product_name||'')+' '+(p.brand||'')).split(/\s+/).filter(Boolean);
-    const wordMatch=queryTokens.every(qt=>searchableTokens.some(pt=>matchesToken(qt,pt)));
-    // Banana(s) identifica a fruta, não produtos que apenas a usam como ingrediente.
-    const isBananaFruit = productNameTokens.some(t=>['banana','bananas'].includes(t)) &&
-      (['banana','bananas'].includes(productNameTokens[0]) ||
-       categoryTokens.some(t=>['fruta','frutas','hortofruticola','hortofruticolas'].includes(t)));
-    p._main=isFreshBananaQuery ? isBananaFruit :
-      queryTokens.length>0 && productNameTokens.length>0 && matchesToken(queryTokens[0],productNameTokens[0]);
-    return hasPrice && wordMatch && (!isFreshBananaQuery || isBananaFruit) &&
+    const productNameTokens=normalizeSearch(p.product_name).split(/\\s+/).filter(Boolean);
+    const categoryTokens=normalizeSearch(p.category).split(/\\s+/).filter(Boolean);
+    const wordMatch=searchTokens.length>0 && searchTokens.every(qt=>productNameTokens.some(pt=>matchesToken(qt,pt)));
+    const categoryText=categoryTokens.join(' ');
+    const isProduceMatch = produce
+      ? productNameTokens.some(pt=>produce.terms.some(term=>matchesToken(term,pt))) &&
+        !produce.excluded.some(term=>productNameTokens.includes(normalizeSearch(term))) &&
+        !/sumo|suco|nectar|iogurte|bolo|bolacha|compota|refrigerante|bebida|gelado|chocolate|aroma|essencia/.test(categoryText)
+      : true;
+    p._main=true;
+    return hasPrice && wordMatch && isProduceMatch &&
       (promoFilter==='todos'||p.store===promoFilter);
   });
   shown.sort((a,b)=>Number(a.current_price)-Number(b.current_price));
@@ -418,7 +439,7 @@ async function renderPromotions(){
   $('promoProducts').replaceChildren(...cards);
   if(!shown.length){
     const mercadonaOnly=promoFilter==='mercadona';
-    $('promoProducts').append(empty(mercadonaOnly?'Ainda não existe uma fonte de preços do Mercadona em Portugal integrada.':'Não encontrei bananas frescas com preço confirmado nos catálogos consultados. Produtos como iogurtes que apenas contêm banana foram excluídos.'));
+    const searchedName = searchTokens.join(' ') || rawTerm;\n    $('promoProducts').append(empty(mercadonaOnly?'Ainda não existe uma fonte de preços do Mercadona em Portugal integrada.':isProduceSearch?'Não encontrei '+searchedName+' fresca/o com preço confirmado. Foram excluídos produtos transformados que apenas usam esse ingrediente.':'Não encontrei produtos cujo nome corresponda a «'+rawTerm+'» com preço disponível nos catálogos consultados.'));
   }
 }
 $('promoSearch').oninput = () => {
