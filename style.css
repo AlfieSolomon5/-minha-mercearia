@@ -1204,3 +1204,10 @@ dialog .chips.quick button:active{border-color:#8A9B82;background:#EDF1EA;color:
 
 /* Ação de fotografia integrada no painel principal */
 .home-capture-action#billBtn{margin-top:0}
+
+.lots{display:grid;gap:6px;margin:10px 0}
+.lots small{color:var(--muted,#6b6b63)}
+.lotrow{display:grid;grid-template-columns:76px 1fr 44px;gap:8px;align-items:center}
+.lotrow input{min-width:0;margin:0}
+.lotrow .close{width:44px;height:44px}
+#pEmpty{display:block;margin:8px auto 0}

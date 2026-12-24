@@ -13,7 +13,7 @@ const isLow = p => Number(p.quantity) <= Number(p.minimum_quantity || 0);
 const expiring = p => p.expiry_date && Number(p.quantity) > 0 && daysTo(p.expiry_date) <= 7;
 const same = (a, b) => a.trim().toLocaleLowerCase('pt') === b.trim().toLocaleLowerCase('pt');
 
-let stock = [], shopping = [], expenses = [], aliases = {};
+let stock = [], shopping = [], expenses = [], aliases = {}, lots = [], editLots = [];
 let filter = 'Tudo', screen = 'inicio', editing = null, busy = false, barcode = null;
 const ticked = new Set(); // sugestões automáticas já no carrinho
 
@@ -56,11 +56,12 @@ function run(action) {
 
 async function load() {
   let names = [];
-  [stock, shopping, expenses, names] = await Promise.all([
+  [stock, shopping, expenses, names, lots] = await Promise.all([
     q(db.from('stock_items').select('*').order('name')),
     q(db.from('shopping_items').select('*').order('created_at')),
     q(db.from('expenses').select('*').order('purchase_date', {ascending:false})),
-    db.from('alias_fatura').select('original,nome').then(r => r.data || [])
+    db.from('alias_fatura').select('original,nome').then(r => r.data || []),
+    db.from('stock_lots').select('*').then(r => r.data || [])
   ]);
   aliases = Object.fromEntries(names.map(a => [a.original, a.nome]));
   render();
@@ -78,7 +79,22 @@ async function changeQty(id, delta) {
   if (!real) return 0;
   await q(db.from('stock_items').update({quantity, updated_at:new Date().toISOString()}).eq('id', id));
   await movement(id, item.name, real > 0 ? 'Entrada' : 'Saída', Math.abs(real));
+  if (real < 0) await useLots(id, -real);
   return real;
+}
+
+// Ao tirar unidades, gasta primeiro as que expiram mais cedo e atualiza a validade do produto.
+async function useLots(id, amount) {
+  const rows = await q(db.from('stock_lots').select('*').eq('stock_item_id', id).order('expiry_date'));
+  if (!rows.length) return;
+  let left = amount;
+  const remaining = [];
+  for (const l of rows) {
+    if (left <= 0) { remaining.push(l); continue; }
+    if (Number(l.quantity) <= left) { left = round(left - Number(l.quantity)); await q(db.from('stock_lots').delete().eq('id', l.id)); }
+    else { const quantity = round(Number(l.quantity) - left); left = 0; await q(db.from('stock_lots').update({quantity}).eq('id', l.id)); remaining.push({...l, quantity}); }
+  }
+  await q(db.from('stock_items').update({expiry_date:remaining.length ? remaining[0].expiry_date : null}).eq('id', id));
 }
 
 function step(p, delta) {
@@ -234,6 +250,9 @@ function openProduct(p) {
   $('productForm').reset();
   $('productTitle').textContent = p ? 'Editar produto' : 'Adicionar produto';
   $('pDelete').hidden = !p;
+  $('pEmpty').hidden = !p || Number(p.quantity) === 0;
+  editLots = p ? lots.filter(l => l.stock_item_id === p.id).map(l => ({quantity:Number(l.quantity), expiry_date:l.expiry_date})) : [];
+  drawLots();
   $('pMore').open = !!p;
   if (p) {
     $('pName').value = p.name;
@@ -253,19 +272,48 @@ async function saveProduct() {
     minimum_quantity:Number($('pMin').value || 0), barcode
   };
   if (!item.name) throw new Error('falta o nome do produto');
+  const newLots = editLots.filter(l => l.expiry_date && Number(l.quantity) > 0);
+  const dates = [...newLots.map(l => l.expiry_date), item.expiry_date].filter(Boolean).sort();
+  if (newLots.length) item.expiry_date = dates[0];
+  const saveLots = async id => {
+    await q(db.from('stock_lots').delete().eq('stock_item_id', id));
+    if (newLots.length) await q(db.from('stock_lots').insert(newLots.map(l => ({stock_item_id:id, quantity:round(l.quantity), expiry_date:l.expiry_date}))));
+  };
   if (editing) {
     const diff = round(item.quantity - Number(editing.quantity));
     if (!diff) delete item.quantity; // não desfazer alterações feitas noutro telemóvel
     await q(db.from('stock_items').update({...item, updated_at:new Date().toISOString()}).eq('id', editing.id));
     if (diff) await movement(editing.id, item.name, diff > 0 ? 'Ajuste (+)' : 'Ajuste (-)', Math.abs(diff));
+    await saveLots(editing.id);
   } else {
     const saved = await q(db.from('stock_items').insert({...item, unit:'unidade'}).select().single());
     await movement(saved.id, saved.name, 'Entrada', saved.quantity);
+    await saveLots(saved.id);
   }
   $('productDialog').close();
   toast('Guardado.');
 }
 
+
+function drawLots() {
+  $('lotList').replaceChildren(...editLots.map((l, i) => el('div', {className:'lotrow'},
+    el('input', {type:'number', inputMode:'decimal', min:'0', step:'any', value:l.quantity, ariaLabel:'Quantas unidades', oninput:e => { l.quantity = Number(e.target.value); }}),
+    el('input', {type:'date', value:l.expiry_date || '', ariaLabel:'Validade deste grupo', oninput:e => { l.expiry_date = e.target.value; }}),
+    el('button', {type:'button', className:'close', textContent:'×', ariaLabel:'Tirar esta validade', onclick:() => { editLots.splice(i, 1); drawLots(); }}))));
+}
+$('lotAdd').onclick = () => { editLots.push({quantity:1, expiry_date:''}); drawLots(); };
+$('pEmpty').onclick = () => {
+  if (!editing) return;
+  const p = editing;
+  $('productDialog').close();
+  run(async () => {
+    await q(db.from('stock_lots').delete().eq('stock_item_id', p.id));
+    const quantity = Number(p.quantity);
+    await q(db.from('stock_items').update({quantity:0, expiry_date:null, updated_at:new Date().toISOString()}).eq('id', p.id));
+    if (quantity > 0) await movement(p.id, p.name, 'Saída', quantity);
+    toast(p.name + ' marcado como acabou e foi para a lista.');
+  });
+};
 
 function setBarcode(code) {
   barcode = code || null;
