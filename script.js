@@ -323,7 +323,7 @@ async function renderPromotions(){
       el('div',{className:'promo-product-copy'},
         el('div',{className:'promo-product-topline'},
           el('span',{className:'promo-product-store',textContent:store?.name||p.store}),
-          ...(discount?[el('span',{className:'promo-product-discount',textContent:'-'+discount+'%')]:[])
+          ...(discount?[el('span',{className:'promo-product-discount',textContent:'-'+discount+'%'})]:[])
         ),
         el('h3',{textContent:p.product_name}),
         prices,
