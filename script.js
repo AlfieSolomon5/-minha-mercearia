@@ -313,49 +313,45 @@ function addPromotionToShopping(p){
   });
 }
 async function renderPromotions(){
-  const term = ($('promoSearch')?.value || '').trim().toLocaleLowerCase('pt');
+  const rawTerm = ($('promoSearch')?.value || '').trim();
+  const term = rawTerm.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('pt');
   const filters = [{id:'todos',label:'Todos'},{id:'aldi',label:'ALDI'},{id:'continente',label:'Continente'},{id:'pingo-doce',label:'Pingo Doce'},{id:'lidl',label:'Lidl'},{id:'mercadona',label:'Mercadona'}];
   $('promoFilters').replaceChildren(...filters.map(f => el('button',{
     type:'button',textContent:f.label,className:promoFilter===f.id?'on':'',
-    onclick:()=>{promoFilter=f.id;renderPromotions();}
+    onclick:()=>{promoFilter=f.id;renderPromotions().catch(()=>toast('Não foi possível carregar as promoções.'));}
   })));
-  $('promoProducts').replaceChildren(empty('A consultar as ofertas...'));
+  $('promoProducts').replaceChildren(empty(term?'A procurar promoções...':'Pesquisa um produto para ver as ofertas disponíveis.'));
+  $('promoCount').textContent='PESQUISA';
+  if(!term){
+    $('promoResultsTitle').textContent='Produtos em promoção';
+    $('promoSyncMeta').textContent='Escreve o nome de um produto para veres apenas as ofertas com preço confirmado.';
+    return;
+  }
   const [itemsResult,sourcesResult] = await Promise.all([
     db.from('promotions').select('store,product_name,brand,current_price,previous_price,unit_label,category,valid_from,valid_until,source_url,source_updated_at,image_url')
       .eq('is_active',true).order('store').order('product_name').limit(500),
-    db.from('promotion_sources').select('store,status,last_checked_at,last_success_at,item_count,message,source_url')
+    db.from('promotion_sources').select('store,last_checked_at')
   ]);
   if(itemsResult.error) throw itemsResult.error;
   if(sourcesResult.error) throw sourcesResult.error;
   const items=itemsResult.data||[], sources=sourcesResult.data||[];
-  const sourceByStore=Object.fromEntries(sources.map(s=>[s.store,s]));
-  const matches=(value)=>!term||String(value||'').toLocaleLowerCase('pt').includes(term);
-  const stores=promoSources.filter(s=>(promoFilter==='todos'||promoFilter===s.id)&&matches(s.name+' '+s.kind+' '+s.description));
-  $('promoStores').replaceChildren(...stores.map(s=>{
-    const status=sourceByStore[s.id];
-    return el('article',{className:'promo-store'},
-      el('div',{className:'promo-store-top'},
-        el('span',{className:'promo-store-mark',textContent:s.mark,'aria-hidden':'true'}),
-        el('span',{className:'promo-store-kind',textContent:s.kind})
-      ),
-      el('h3',{textContent:s.name}),
-      el('p',{textContent:s.description}),
-      el('a',{className:'promo-store-link',href:s.url,target:'_blank',rel:'noopener noreferrer',textContent:'Abrir fonte oficial'}),
-      el('small',{className:'promo-source-status',textContent:promoStatusLabel(status)})
-    );
-  }));
-  const shown=items.filter(p=>(promoFilter==='todos'||p.store===promoFilter)&&matches(p.product_name+' '+p.brand+' '+p.category));
-  renderPromotionComparisons(items);
-  $('promoCount').textContent=shown.length+' OFERTAS';
+  const norm = value => String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('pt');
+  const shown=items.filter(p=>{
+    const hasPrice=p.current_price!=null && Number(p.current_price)>0;
+    const isProduct=!/folheto|campanha/i.test(p.category||'') && !/folheto|campanha/i.test(p.product_name||'');
+    return hasPrice && isProduct && (promoFilter==='todos'||p.store===promoFilter) && norm(p.product_name+' '+p.brand+' '+p.category).includes(term);
+  });
+  $('promoResultsTitle').textContent='Resultados para «'+rawTerm+'»';
+  $('promoCount').textContent=shown.length+' '+(shown.length===1?'OFERTA':'OFERTAS');
   const latest=sources.map(s=>s.last_checked_at).filter(Boolean).sort().at(-1);
-  $('promoSyncMeta').textContent=latest?'Última consulta automática: '+new Date(latest).toLocaleString('pt-PT')+'.':'Ainda não existe uma consulta automática registada.';
+  $('promoSyncMeta').textContent=latest?'Preços com valor confirmado · última atualização: '+new Date(latest).toLocaleString('pt-PT')+'.':'A mostrar apenas produtos com preço promocional confirmado.';
   $('promoProducts').replaceChildren(...shown.map(p=>{
     const store=promoSources.find(s=>s.id===p.store);
     const discount=p.previous_price&&Number(p.previous_price)>Number(p.current_price)
       ? Math.round((1-Number(p.current_price)/Number(p.previous_price))*100) : 0;
     const visual=p.image_url?el('img',{src:p.image_url,alt:p.product_name,loading:'lazy'}):el('span',{textContent:store?.mark||'€','aria-hidden':'true'});
     const prices=el('div',{className:'promo-product-prices'},
-      el('strong',{className:'promo-product-current'+(p.current_price==null?' promo-leaflet-label':''),textContent:p.current_price==null?'Consultar folheto':money(p.current_price)}),
+      el('strong',{className:'promo-product-current',textContent:money(p.current_price)}),
       ...(p.previous_price&&Number(p.previous_price)>Number(p.current_price)?[el('span',{className:'promo-product-previous',textContent:money(p.previous_price)})]:[])
     );
     const validity=[p.valid_from?'Desde '+promoDate(p.valid_from):'',p.valid_until?'Até '+promoDate(p.valid_until):''].filter(Boolean).join(' · ');
@@ -367,17 +363,24 @@ async function renderPromotions(){
           ...(discount?[el('span',{className:'promo-product-discount',textContent:'-'+discount+'%'})]:[])
         ),
         el('h3',{textContent:p.product_name}),
+        ...(p.brand?[el('p',{className:'promo-product-unit',textContent:p.brand})]:[]),
         prices,
         ...(p.unit_label?[el('p',{className:'promo-product-unit',textContent:p.unit_label})]:[]),
         ...(validity?[el('p',{className:'promo-product-validity',textContent:validity})]:[]),
-        el('a',{className:'promo-product-source',href:p.source_url,target:'_blank',rel:'noopener noreferrer',textContent:p.current_price==null?'Abrir folheto oficial ↗':'Ver na loja ↗'}),
-        ...(p.current_price!=null?[el('button',{type:'button',className:'promo-add-button',textContent:'＋ Adicionar à lista',onclick:()=>addPromotionToShopping(p)})]:[])
+        el('a',{className:'promo-product-source',href:p.source_url,target:'_blank',rel:'noopener noreferrer',textContent:'Ver promoção na loja ↗'}),
+        el('button',{type:'button',className:'promo-add-button',textContent:'＋ Adicionar à lista',onclick:()=>addPromotionToShopping(p)})
       )
     );
   }));
-  if(!shown.length) $('promoProducts').append(empty(items.length?'Não encontrei produtos com estes critérios.':'Ainda não existem produtos recolhidos nesta fonte.'));
+  if(!shown.length) $('promoProducts').append(empty('Não encontrei «'+rawTerm+'» com preço promocional confirmado nas fontes disponíveis. Experimenta outro nome ou remove o filtro de supermercado.'));
 }
-$('promoSearch').oninput = () => renderPromotions().catch(e=>toast('Não foi possível carregar as promoções.'));
+$('promoSearch').oninput = () => {
+  if(!$('promoSearch').value.trim()) renderPromotions().catch(()=>toast('Não foi possível carregar as promoções.'));
+};
+$('promoSearchForm').onsubmit = event => {
+  event.preventDefault();
+  renderPromotions().catch(()=>toast('Não foi possível carregar as promoções.'));
+};
 
 function openProduct(p) {
   editing = p || null;
