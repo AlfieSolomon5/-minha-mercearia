@@ -1165,3 +1165,117 @@ button:disabled{opacity:.55;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){
   dialog *,dialog *:before,dialog *:after{scroll-behavior:auto!important;transition:none!important}
 }
+
+/* CONSISTÊNCIA GLOBAL — HIERARQUIA, ESPAÇAMENTO E ACESSIBILIDADE */
+:root{
+  --surface-radius:22px;
+  --surface-border:1px solid #E5E0D7;
+  --focus-ring:0 0 0 4px rgba(74,124,89,.14);
+}
+.stock-intro,
+.shopping-intro,
+.expenses-intro,
+.history-intro{
+  align-items:flex-end;
+  gap:18px;
+  min-width:0;
+}
+.stock-intro h1,
+.shopping-intro h1,
+.expenses-intro h1,
+.history-intro h1{
+  margin:7px 0 10px;
+  font-size:clamp(2.55rem,6.8vw,3.55rem);
+  line-height:.98;
+  letter-spacing:-.045em;
+}
+.stock-intro p,
+.shopping-intro p,
+.expenses-intro p,
+.history-intro p{
+  max-width:440px;
+  margin:0;
+  color:#6E6B63;
+  font-size:.88rem;
+  line-height:1.65;
+}
+.section-kicker{
+  color:#8A806F;
+  font-size:.65rem;
+  font-weight:700;
+  letter-spacing:.15em;
+  line-height:1.5;
+  text-transform:uppercase;
+}
+.stock-intro,
+.shopping-intro,
+.expenses-intro,
+.history-intro{
+  padding-top:7px;
+  padding-bottom:18px;
+  border-bottom:1px solid #E2DDD5;
+}
+.stock-intro-mark,
+.expenses-intro-mark{
+  flex:none;
+}
+button,a,input,select,summary,[role="button"]{
+  -webkit-tap-highlight-color:transparent;
+}
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible{
+  outline:0;
+  box-shadow:var(--focus-ring);
+}
+button:not(:disabled){
+  transition:background-color .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+nav button{min-width:0}
+nav button:focus-visible{position:relative;z-index:2}
+.stock-tools,
+.shopping-add-panel,
+.expenses-categories,
+.expenses-movements,
+.history-ledger{
+  border-radius:var(--surface-radius);
+}
+dialog{padding:0}
+dialog form>.between{background:#FCFBF9}
+@media(max-width:600px){
+  .stock-intro h1,
+  .shopping-intro h1,
+  .expenses-intro h1,
+  .history-intro h1{
+    font-size:2.55rem;
+    line-height:1;
+  }
+  .stock-intro p,
+  .shopping-intro p,
+  .expenses-intro p,
+  .history-intro p{
+    max-width:290px;
+    font-size:.82rem;
+    line-height:1.6;
+  }
+  .stock-intro,
+  .shopping-intro,
+  .expenses-intro,
+  .history-intro{
+    gap:12px;
+    padding-top:5px;
+    padding-bottom:15px;
+  }
+}
+@media(max-width:360px){
+  .stock-intro h1,
+  .shopping-intro h1,
+  .expenses-intro h1,
+  .history-intro h1{font-size:2.3rem}
+  .section-kicker{font-size:.59rem;letter-spacing:.12em}
+}
+@media(prefers-reduced-motion:reduce){
+  button:not(:disabled){transition:none!important}
+}
