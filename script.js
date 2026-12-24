@@ -440,7 +440,7 @@ async function renderPromotions(){
   if(!shown.length){
     const mercadonaOnly=promoFilter==='mercadona';
     const searchedName = searchTokens.join(' ') || rawTerm;
-    $('promoProducts').append(empty(mercadonaOnly?'Ainda não existe uma fonte de preços do Mercadona em Portugal integrada.':isProduceSearch?'Não encontrei '+searchedName+' fresca/o com preço confirmado. Foram excluídos produtos transformados que apenas usam esse ingrediente.':'Não encontrei produtos cujo nome corresponda a «'+rawTerm+'» com preço disponível nos catálogos consultados.'));
+    $('promoProducts').append(empty(mercadonaOnly?'Ainda não existe uma fonte de preços do Mercadona em Portugal integrada.':isProduceSearch?'Não encontrei fruta ou produto fresco correspondente a «'+searchedName+'» com preço confirmado. Foram excluídos sumos, iogurtes, bolos e outros produtos transformados.':'Não encontrei produtos cujo nome corresponda a «'+rawTerm+'» com preço disponível nos catálogos consultados.'));
   }
 }
 $('promoSearch').oninput = () => {
