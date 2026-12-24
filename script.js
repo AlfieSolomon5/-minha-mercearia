@@ -316,7 +316,7 @@ let livePriceCache = new Map();
 async function renderPromotions(){
   const rawTerm = ($('promoSearch')?.value || '').trim();
   const normalizeSearch = value => String(value || '').normalize('NFD')
-    .replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLocaleLowerCase('pt')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
@@ -384,7 +384,13 @@ async function renderPromotions(){
     const hasPrice=p.current_price!=null && Number(p.current_price)>0;
     const productNameTokens=normalizeSearch(p.product_name).split(' ').filter(Boolean);
     const categoryTokens=normalizeSearch(p.category).split(' ').filter(Boolean);
-    const wordMatch=searchTokens.length>0 && searchTokens.every(qt=>productNameTokens.some(pt=>matchesToken(qt,pt)));
+    const firstQueryToken=searchTokens[0];
+    const mainProductMatch=productNameTokens.length>0 && matchesToken(firstQueryToken,productNameTokens[0]);
+    const categoryProductMatch=categoryTokens.some(ct=>matchesToken(firstQueryToken,ct));
+    const remainingTermsMatch=searchTokens.slice(1).every(qt=>productNameTokens.slice(1).some(pt=>matchesToken(qt,pt)));
+    // A primeira palavra pesquisada tem de identificar o produto principal
+    // (ou a sua categoria). Não basta aparecer como ingrediente no fim do nome.
+    const wordMatch=searchTokens.length>0 && (mainProductMatch || categoryProductMatch) && remainingTermsMatch;
     const categoryText=categoryTokens.join(' ');
     const isProduceMatch = produce
       ? (() => {
