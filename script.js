@@ -371,7 +371,7 @@ async function renderPromotions(){
         ...(p.unit_label?[el('p',{className:'promo-product-unit',textContent:p.unit_label})]:[]),
         ...(validity?[el('p',{className:'promo-product-validity',textContent:validity})]:[]),
         el('a',{className:'promo-product-source',href:p.source_url,target:'_blank',rel:'noopener noreferrer',textContent:p.current_price==null?'Abrir folheto oficial ↗':'Ver na loja ↗'}),
-        el('button',{type:'button',className:'promo-add-button',textContent:'＋ Adicionar à lista',onclick:()=>addPromotionToShopping(p)})
+        ...(p.current_price!=null?[el('button',{type:'button',className:'promo-add-button',textContent:'＋ Adicionar à lista',onclick:()=>addPromotionToShopping(p)})]:[])
       )
     );
   }));
