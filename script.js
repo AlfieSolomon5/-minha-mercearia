@@ -320,7 +320,7 @@ async function renderPromotions(){
     .toLocaleLowerCase('pt')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
-  const queryTokens = normalizeSearch(rawTerm).split(/\\s+/).filter(Boolean);
+  const queryTokens = normalizeSearch(rawTerm).split(' ').filter(Boolean);
   const filters = [{id:'todos',label:'Todos'},{id:'aldi',label:'ALDI'},{id:'continente',label:'Continente'},{id:'pingo-doce',label:'Pingo Doce'},{id:'lidl',label:'Lidl'},{id:'mercadona',label:'Mercadona'}];
   $('promoFilters').replaceChildren(...filters.map(f => el('button',{
     type:'button',textContent:f.label,className:promoFilter===f.id?'on':'',
@@ -382,8 +382,8 @@ async function renderPromotions(){
   const isProduceSearch = !!produce;
   const shown = (liveData.products || []).filter(p=>{
     const hasPrice=p.current_price!=null && Number(p.current_price)>0;
-    const productNameTokens=normalizeSearch(p.product_name).split(/\\s+/).filter(Boolean);
-    const categoryTokens=normalizeSearch(p.category).split(/\\s+/).filter(Boolean);
+    const productNameTokens=normalizeSearch(p.product_name).split(' ').filter(Boolean);
+    const categoryTokens=normalizeSearch(p.category).split(' ').filter(Boolean);
     const wordMatch=searchTokens.length>0 && searchTokens.every(qt=>productNameTokens.some(pt=>matchesToken(qt,pt)));
     const categoryText=categoryTokens.join(' ');
     const isProduceMatch = produce
@@ -439,7 +439,8 @@ async function renderPromotions(){
   $('promoProducts').replaceChildren(...cards);
   if(!shown.length){
     const mercadonaOnly=promoFilter==='mercadona';
-    const searchedName = searchTokens.join(' ') || rawTerm;\n    $('promoProducts').append(empty(mercadonaOnly?'Ainda não existe uma fonte de preços do Mercadona em Portugal integrada.':isProduceSearch?'Não encontrei '+searchedName+' fresca/o com preço confirmado. Foram excluídos produtos transformados que apenas usam esse ingrediente.':'Não encontrei produtos cujo nome corresponda a «'+rawTerm+'» com preço disponível nos catálogos consultados.'));
+    const searchedName = searchTokens.join(' ') || rawTerm;
+    $('promoProducts').append(empty(mercadonaOnly?'Ainda não existe uma fonte de preços do Mercadona em Portugal integrada.':isProduceSearch?'Não encontrei '+searchedName+' fresca/o com preço confirmado. Foram excluídos produtos transformados que apenas usam esse ingrediente.':'Não encontrei produtos cujo nome corresponda a «'+rawTerm+'» com preço disponível nos catálogos consultados.'));
   }
 }
 $('promoSearch').oninput = () => {
