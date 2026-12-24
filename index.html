@@ -31,6 +31,14 @@
     <p id="loginError" role="alert"></p>
     <button class="btn gold">Entrar</button>
   </form>
+  <form id="inviteForm" hidden>
+    <label>Código de convite<input id="invCode" autocomplete="off" autocapitalize="characters" placeholder="ABCD-2345" required></label>
+    <label>O teu email<input id="invEmail" type="email" autocomplete="username" required></label>
+    <label>Palavra-passe (mínimo 8 caracteres)<input id="invPass" type="password" autocomplete="new-password" minlength="8" required></label>
+    <p id="invError" role="alert"></p>
+    <button class="btn gold">Criar conta</button>
+  </form>
+  <button type="button" class="link" id="invToggle">Tenho um convite</button>
 </section>
 
 <div id="app" hidden>
@@ -105,7 +113,7 @@
           </button>
         </aside>
       </div>
-      <footer class="home-footer"><span>Uma casa cuidada, um dia de cada vez.</span><button class="link" id="pushBtn" hidden>Ativar avisos de validade</button><button class="link" id="logout">Terminar sessão</button></footer>
+      <footer class="home-footer"><span>Uma casa cuidada, um dia de cada vez.</span><button class="link" id="inviteBtn">Convidar familiar</button><button class="link" id="pushBtn" hidden>Ativar avisos de validade</button><button class="link" id="logout">Terminar sessão</button></footer>
     </section>
 
     <section id="despensa" class="screen stock-screen" hidden>
@@ -243,6 +251,13 @@
     <button data-go="despesas">Despesas</button>
   </nav>
 </div>
+
+<dialog id="inviteDialog">
+  <div class="between"><h2>Convidar familiar</h2><button type="button" class="close" aria-label="Fechar">×</button></div>
+  <p id="invInfo" class="empty">A criar convite...</p>
+  <p id="invOut" class="code" style="font-size:1.8rem;text-align:center;letter-spacing:.12em" hidden></p>
+  <button type="button" class="btn dark" id="invShare" hidden>Partilhar convite</button>
+</dialog>
 
 <dialog id="productDialog">
   <form id="productForm">
