@@ -352,14 +352,20 @@ async function renderPromotions(){
       (productToken.length >= 4 && queryToken.startsWith(productToken) && queryToken.length - productToken.length <= 3)
     );
     const wordMatch = queryTokens.every(tokenMatches);
+    // «Principal»: o produto É o que se procura (a primeira palavra do nome coincide), e não apenas o menciona (ex.: sumo de laranja).
+    p._main = wordMatch && searchableTokens.length > 0 && tokenMatches.call(null, queryTokens[0]) && (token => {
+      const t = searchableTokens[0];
+      return t === token || (token.length >= 4 && t.startsWith(token) && t.length - token.length <= 3) || (t.length >= 4 && token.startsWith(t) && token.length - t.length <= 3);
+    })(queryTokens[0]);
     return hasPrice && isProduct && wordMatch && (promoFilter==='todos'||p.store===promoFilter);
   });
-  shown.sort((a,b)=>Number(a.current_price)-Number(b.current_price));
+  shown.sort((a,b)=>(b._main?1:0)-(a._main?1:0)||Number(a.current_price)-Number(b.current_price));
+  const mainCount = shown.filter(p=>p._main).length;
   $('promoResultsTitle').textContent='Resultados para «'+rawTerm+'»';
   $('promoCount').textContent=shown.length+' '+(shown.length===1?'PREÇO':'PREÇOS');
   const latest=sources.map(s=>s.last_checked_at).filter(Boolean).sort().at(-1);
   $('promoSyncMeta').textContent=latest?'Preços com valor confirmado · última atualização: '+new Date(latest).toLocaleString('pt-PT')+'.':'A mostrar apenas produtos com preço promocional confirmado.';
-  $('promoProducts').replaceChildren(...shown.map(p=>{
+  const cards=shown.map(p=>{
     const store=promoSources.find(s=>s.id===p.store);
     const discount=p.previous_price&&Number(p.previous_price)>Number(p.current_price)
       ? Math.round((1-Number(p.current_price)/Number(p.previous_price))*100) : 0;
@@ -374,7 +380,7 @@ async function renderPromotions(){
       el('div',{className:'promo-product-copy'},
         el('div',{className:'promo-product-topline'},
           el('span',{className:'promo-product-store',textContent:store?.name||p.store}),
-          ...(shown.indexOf(p)===0?[el('span',{className:'promo-product-best',textContent:'Mais barato na pesquisa'})]:[]),
+          ...(mainCount&&shown.indexOf(p)===0?[el('span',{className:'promo-product-best',textContent:'Mais barato na pesquisa'})]:[]),
           ...(discount?[el('span',{className:'promo-product-discount',textContent:'-'+discount+'%'})]:[])
         ),
         el('h3',{textContent:p.product_name}),
@@ -387,7 +393,9 @@ async function renderPromotions(){
         el('button',{type:'button',className:'promo-add-button',textContent:'＋ Adicionar à lista',onclick:()=>addPromotionToShopping(p)})
       )
     );
-  }));
+  });
+  if(mainCount&&mainCount<cards.length) cards.splice(mainCount,0,el('h3',{className:'promo-more',textContent:'Outros produtos que mencionam «'+rawTerm+'»'}));
+  $('promoProducts').replaceChildren(...cards);
   if(!shown.length) $('promoProducts').append(empty('Não encontrei «'+rawTerm+'» nos preços atualmente recolhidos. Experimenta outro termo ou remove o filtro de supermercado.'));
 }
 $('promoSearch').oninput = () => {
