@@ -272,6 +272,46 @@ const promoStatusLabel = source => {
   if(source.status==='partial') return source.message || 'Folheto oficial — extração parcial';
   return 'A aguardar recolha';
 };
+function promotionCompareKey(p){
+  const name=String(p.product_name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt').replace(/[^a-z0-9]+/g,' ').trim();
+  const unit=String(p.unit_label||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt').replace(/\s+/g,' ').trim();
+  return name+'|'+unit;
+}
+function renderPromotionComparisons(items){
+  const groups=new Map();
+  items.filter(p=>p.current_price!=null && Number(p.current_price)>0 && p.product_name && !/folheto|campanha/i.test(p.category||'')).forEach(p=>{
+    const key=promotionCompareKey(p);
+    if(!groups.has(key)) groups.set(key,[]);
+    const rows=groups.get(key);
+    if(!rows.some(x=>x.store===p.store)) rows.push(p);
+  });
+  const comparable=[...groups.values()].filter(g=>new Set(g.map(p=>p.store)).size>1);
+  const host=$('promoComparisons');
+  if(!host) return;
+  if(!comparable.length){host.replaceChildren(empty('Ainda não há o mesmo produto, com unidade compatível e preços confirmados, em duas ou mais lojas. À medida que forem integradas novas fontes, as comparações aparecem aqui.'));return;}
+  host.replaceChildren(...comparable.map(group=>{
+    const sorted=[...group].sort((a,b)=>Number(a.current_price)-Number(b.current_price));
+    const cheapest=sorted[0];
+    return el('article',{className:'promo-comparison'},
+      el('div',{className:'promo-comparison-heading'},el('strong',{textContent:cheapest.product_name}),el('small',{textContent:cheapest.unit_label||'Unidade não especificada'})),
+      el('div',{className:'promo-comparison-prices'},...sorted.map(p=>{
+        const store=promoSources.find(s=>s.id===p.store);
+        return el('div',{className:'promo-comparison-price'+(p===cheapest?' is-cheapest':'')},el('span',{textContent:store?.name||p.store}),el('strong',{textContent:money(p.current_price)}),...(p===cheapest?[el('small',{textContent:'Preço mais baixo'})]:[]));
+      }))
+    );
+  }));
+}
+function addPromotionToShopping(p){
+  const existingStock=stock.find(x=>same(x.name,p.product_name)&&isLow(x));
+  if(existingStock){toast(p.product_name+' já está na lista por estar a acabar.');return;}
+  const existing=shopping.find(x=>same(x.name,p.product_name));
+  run(async()=>{
+    if(existing) await q(db.from('shopping_items').update({quantity:Number(existing.quantity||1)+1,purchased:false}).eq('id',existing.id));
+    else await q(db.from('shopping_items').insert({name:p.product_name,quantity:1}));
+    const store=promoSources.find(s=>s.id===p.store);
+    toast(p.product_name+' adicionado à lista'+(store?' · '+store.name:'')+'.');
+  });
+}
 async function renderPromotions(){
   const term = ($('promoSearch')?.value || '').trim().toLocaleLowerCase('pt');
   const filters = [{id:'todos',label:'Todos'},{id:'aldi',label:'ALDI'},{id:'continente',label:'Continente'},{id:'pingo-doce',label:'Pingo Doce'},{id:'lidl',label:'Lidl'},{id:'mercadona',label:'Mercadona'}];
@@ -305,6 +345,7 @@ async function renderPromotions(){
     );
   }));
   const shown=items.filter(p=>(promoFilter==='todos'||p.store===promoFilter)&&matches(p.product_name+' '+p.brand+' '+p.category));
+  renderPromotionComparisons(items);
   $('promoCount').textContent=shown.length+' OFERTAS';
   const latest=sources.map(s=>s.last_checked_at).filter(Boolean).sort().at(-1);
   $('promoSyncMeta').textContent=latest?'Última consulta automática: '+new Date(latest).toLocaleString('pt-PT')+'.':'Ainda não existe uma consulta automática registada.';
@@ -329,7 +370,8 @@ async function renderPromotions(){
         prices,
         ...(p.unit_label?[el('p',{className:'promo-product-unit',textContent:p.unit_label})]:[]),
         ...(validity?[el('p',{className:'promo-product-validity',textContent:validity})]:[]),
-        el('a',{className:'promo-product-source',href:p.source_url,target:'_blank',rel:'noopener noreferrer',textContent:p.current_price==null?'Abrir folheto oficial ↗':'Ver na loja ↗'})
+        el('a',{className:'promo-product-source',href:p.source_url,target:'_blank',rel:'noopener noreferrer',textContent:p.current_price==null?'Abrir folheto oficial ↗':'Ver na loja ↗'}),
+        el('button',{type:'button',className:'promo-add-button',textContent:'＋ Adicionar à lista',onclick:()=>addPromotionToShopping(p)})
       )
     );
   }));
