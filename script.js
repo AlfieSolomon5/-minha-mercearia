@@ -249,7 +249,50 @@ function show(name) {
   $('fab').hidden = name === 'lista' || name === 'historico';
   window.scrollTo(0, 0);
   if (name === 'historico') renderHistory().catch(e => toast(e.message));
+  if (name === 'promocoes') renderPromotions();
 }
+
+
+
+// ---------- Promoções: acesso transparente às fontes públicas ----------
+const promoSources = [
+  {id:'continente',name:'Continente',mark:'C',kind:'Folhetos e campanhas',group:'folhetos',url:'https://www.continente.pt/folhetos/',description:'Folhetos semanais, campanhas e ofertas da loja. Algumas condições podem depender do Cartão Continente.'},
+  {id:'pingodoce',name:'Pingo Doce',mark:'PD',kind:'Campanhas da loja',group:'folhetos',url:'https://www.pingodoce.pt/',description:'Consulta as campanhas e informação oficial. A disponibilidade dos folhetos pode variar por loja e região.'},
+  {id:'aldi',name:'ALDI',mark:'A',kind:'Oportunidades da semana',group:'folhetos',url:'https://www.aldi.pt/oportunidades-da-semana.html',description:'Oportunidades semanais e artigos com períodos de validade indicados pela cadeia.'},
+  {id:'lidl',name:'Lidl',mark:'L',kind:'Ofertas e folhetos',group:'folhetos',url:'https://www.lidl.pt/c/c831',description:'Promoções semanais, ofertas de fim de semana e folhetos especiais.'},
+  {id:'mercadona',name:'Mercadona',mark:'M',kind:'Preços e novidades',group:'precos',url:'https://www.mercadona.pt/',description:'Consulta o catálogo e as novidades. A cadeia privilegia preços estáveis, sem um folheto promocional regular.'}
+];
+let promoFilter = 'todos';
+function renderPromotions(){
+  const term = ($('promoSearch')?.value || '').trim().toLocaleLowerCase('pt');
+  const filters = [
+    {id:'todos',label:'Todos'},
+    {id:'folhetos',label:'Folhetos e campanhas'},
+    {id:'precos',label:'Preços e novidades'}
+  ];
+  $('promoFilters').replaceChildren(...filters.map(f => el('button',{
+    type:'button',textContent:f.label,className:promoFilter===f.id?'on':'',
+    onclick:()=>{promoFilter=f.id;renderPromotions();}
+  })));
+  const rows = promoSources.filter(s =>
+    (promoFilter==='todos' || s.group===promoFilter) &&
+    (!term || (s.name+' '+s.kind+' '+s.description).toLocaleLowerCase('pt').includes(term))
+  );
+  $('promoStores').replaceChildren(...rows.map(s => {
+    const card=el('article',{className:'promo-store'},
+      el('div',{className:'promo-store-top'},
+        el('span',{className:'promo-store-mark',textContent:s.mark,'aria-hidden':'true'}),
+        el('span',{className:'promo-store-kind',textContent:s.kind})
+      ),
+      el('h3',{textContent:s.name}),
+      el('p',{textContent:s.description}),
+      el('a',{className:'promo-store-link',href:s.url,target:'_blank',rel:'noopener noreferrer',textContent:'Abrir fonte oficial'})
+    );
+    return card;
+  }));
+  if(!rows.length) $('promoStores').append(empty('Não encontrei esse supermercado.'));
+}
+$('promoSearch').oninput = renderPromotions;
 
 function openProduct(p) {
   editing = p || null;
