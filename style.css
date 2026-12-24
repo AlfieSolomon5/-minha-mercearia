@@ -1290,7 +1290,7 @@ dialog form>.between{background:#FCFBF9}
   bottom:calc(18px + env(safe-area-inset-bottom));
   transform:translateX(-50%);
   display:grid;
-  grid-template-columns:repeat(5,minmax(0,1fr));
+  grid-template-columns:repeat(6,minmax(0,1fr));
   align-items:center;
   gap:5px;
   width:min(calc(100% - 64px),1040px);
