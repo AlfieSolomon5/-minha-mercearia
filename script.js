@@ -312,60 +312,72 @@ function addPromotionToShopping(p){
     toast(p.product_name+' adicionado à lista'+(store?' · '+store.name:'')+'.');
   });
 }
+let livePriceCache = new Map();
 async function renderPromotions(){
   const rawTerm = ($('promoSearch')?.value || '').trim();
   const normalizeSearch = value => String(value || '').normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\\u0300-\\u036f]/g, '')
     .toLocaleLowerCase('pt')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
-  const queryTokens = normalizeSearch(rawTerm).split(/\s+/).filter(Boolean);
+  const queryTokens = normalizeSearch(rawTerm).split(/\\s+/).filter(Boolean);
   const filters = [{id:'todos',label:'Todos'},{id:'aldi',label:'ALDI'},{id:'continente',label:'Continente'},{id:'pingo-doce',label:'Pingo Doce'},{id:'lidl',label:'Lidl'},{id:'mercadona',label:'Mercadona'}];
   $('promoFilters').replaceChildren(...filters.map(f => el('button',{
     type:'button',textContent:f.label,className:promoFilter===f.id?'on':'',
-    onclick:()=>{promoFilter=f.id;renderPromotions().catch(()=>toast('Não foi possível carregar os preços.'));}
+    onclick:()=>{promoFilter=f.id;renderPromotions().catch(e=>toast(e.message||'Não foi possível carregar os preços.'));}
   })));
-  $('promoProducts').replaceChildren(empty(queryTokens.length?'A procurar promoções...':'Pesquisa um produto para ver as ofertas disponíveis.'));
+  $('promoProducts').replaceChildren(empty(queryTokens.length?'A pesquisar nos catálogos dos supermercados...':'Pesquisa um produto para consultar os preços disponíveis.'));
   $('promoCount').textContent='PESQUISA';
   if(!queryTokens.length){
     $('promoResultsTitle').textContent='Produtos disponíveis';
-    $('promoSyncMeta').textContent='Escreve o nome de um produto para veres apenas as ofertas com preço confirmado.';
+    $('promoSyncMeta').textContent='Escreve o nome de um produto. A pesquisa consulta preços atuais onde existe catálogo digital.';
     return;
   }
-  const [itemsResult,sourcesResult] = await Promise.all([
-    db.from('promotions').select('store,product_name,brand,current_price,previous_price,unit_label,unit_price_text,category,valid_from,valid_until,source_url,source_updated_at,image_url')
-      .eq('is_active',true).order('store').order('product_name').limit(500),
-    db.from('promotion_sources').select('store,last_checked_at')
-  ]);
-  if(itemsResult.error) throw itemsResult.error;
-  if(sourcesResult.error) throw sourcesResult.error;
-  const items=itemsResult.data||[], sources=sourcesResult.data||[];
-  const shown=items.filter(p=>{
+  if(queryTokens.join('').length < 2){
+    $('promoProducts').replaceChildren(empty('Escreve pelo menos duas letras para pesquisar.'));
+    return;
+  }
+
+  const cacheKey = normalizeSearch(rawTerm);
+  let liveData = livePriceCache.get(cacheKey);
+  if(!liveData){
+    const {data:{session}} = await db.auth.getSession();
+    if(!session?.access_token) throw new Error('A sessão expirou. Entra novamente na aplicação.');
+    const response = await fetch(SUPABASE_URL + '/functions/v1/comparar-precos-pesquisa',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},
+      body:JSON.stringify({query:rawTerm,store:'todos'})
+    });
+    liveData = await response.json().catch(()=>({}));
+    if(!response.ok || !liveData.ok) throw new Error(liveData.error || 'Não foi possível pesquisar os catálogos.');
+    livePriceCache.set(cacheKey,liveData);
+  }
+
+  const matchesToken = (queryToken, productToken) =>
+    productToken === queryToken ||
+    (queryToken.length >= 4 && productToken.startsWith(queryToken) && productToken.length-queryToken.length <= 3) ||
+    (productToken.length >= 4 && queryToken.startsWith(productToken) && queryToken.length-productToken.length <= 3);
+
+  const shown = (liveData.products || []).filter(p=>{
     const hasPrice=p.current_price!=null && Number(p.current_price)>0;
-    const isProduct=!/folheto|campanha/i.test(p.category||'') && !/folheto|campanha/i.test(p.product_name||'');
-    const productAndBrand = normalizeSearch((p.product_name||'')+' '+(p.brand||'')).split(/\s+/).filter(Boolean);
-    const searchableTokens = productAndBrand;
-    // Aceita singular/plural e pequenas variações flexionais sem procurar substrings arbitrárias.
-    const tokenMatches = queryToken => searchableTokens.some(productToken =>
-      productToken === queryToken ||
-      (queryToken.length >= 4 && productToken.startsWith(queryToken) && productToken.length - queryToken.length <= 3) ||
-      (productToken.length >= 4 && queryToken.startsWith(productToken) && queryToken.length - productToken.length <= 3)
-    );
-    const wordMatch = queryTokens.every(tokenMatches);
-    // «Principal»: o produto É o que se procura (a primeira palavra do nome coincide), e não apenas o menciona (ex.: sumo de laranja).
-    p._main = wordMatch && searchableTokens.length > 0 && tokenMatches.call(null, queryTokens[0]) && (token => {
-      const t = searchableTokens[0];
-      return t === token || (token.length >= 4 && t.startsWith(token) && t.length - token.length <= 3) || (t.length >= 4 && token.startsWith(t) && token.length - t.length <= 3);
-    })(queryTokens[0]);
-    return hasPrice && isProduct && wordMatch && (promoFilter==='todos'||p.store===promoFilter);
+    const productNameTokens=normalizeSearch(p.product_name).split(/\\s+/).filter(Boolean);
+    const searchableTokens=normalizeSearch((p.product_name||'')+' '+(p.brand||'')).split(/\\s+/).filter(Boolean);
+    const wordMatch=queryTokens.every(qt=>searchableTokens.some(pt=>matchesToken(qt,pt)));
+    p._main=queryTokens.length>0 && productNameTokens.length>0 && matchesToken(queryTokens[0],productNameTokens[0]);
+    return hasPrice && wordMatch && (promoFilter==='todos'||p.store===promoFilter);
   });
-  shown.sort((a,b)=>(b._main?1:0)-(a._main?1:0)||Number(a.current_price)-Number(b.current_price));
-  const mainCount = shown.filter(p=>p._main).length;
+  shown.sort((a,b)=>Number(a.current_price)-Number(b.current_price));
+  const mainCount=shown.filter(p=>p._main).length;
   $('promoResultsTitle').textContent='Resultados para «'+rawTerm+'»';
   $('promoCount').textContent=shown.length+' '+(shown.length===1?'PREÇO':'PREÇOS');
-  const latest=sources.map(s=>s.last_checked_at).filter(Boolean).sort().at(-1);
-  $('promoSyncMeta').textContent=latest?'Preços com valor confirmado · última atualização: '+new Date(latest).toLocaleString('pt-PT')+'.':'A mostrar apenas produtos com preço promocional confirmado.';
-  const cards=shown.map(p=>{
+  const sourceState=liveData.stores||{};
+  const sourceErrors=Object.entries(sourceState).filter(([,v])=>v.status==='error').map(([store,v])=>(promoSources.find(s=>s.id===store)?.name||store)+': '+v.message);
+  const checked=liveData.checked_at?new Date(liveData.checked_at).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'agora';
+  const unavailable=sourceState.mercadona?.message;
+  $('promoSyncMeta').textContent='Consulta em direto · '+checked+'. Até 7 créditos ReefAPI por pesquisa completa. '+(unavailable?'Mercadona: sem catálogo português integrado.':'');
+  if(sourceErrors.length) $('promoSyncMeta').textContent+=' Fontes com erro: '+sourceErrors.join(' · ');
+
+  const cards=shown.map((p,index)=>{
     const store=promoSources.find(s=>s.id===p.store);
     const discount=p.previous_price&&Number(p.previous_price)>Number(p.current_price)
       ? Math.round((1-Number(p.current_price)/Number(p.previous_price))*100) : 0;
@@ -380,7 +392,7 @@ async function renderPromotions(){
       el('div',{className:'promo-product-copy'},
         el('div',{className:'promo-product-topline'},
           el('span',{className:'promo-product-store',textContent:store?.name||p.store}),
-          ...(mainCount&&shown.indexOf(p)===0?[el('span',{className:'promo-product-best',textContent:'Mais barato na pesquisa'})]:[]),
+          ...(index===0?[el('span',{className:'promo-product-best',textContent:'Preço mais baixo encontrado'})]:[]),
           ...(discount?[el('span',{className:'promo-product-discount',textContent:'-'+discount+'%'})]:[])
         ),
         el('h3',{textContent:p.product_name}),
@@ -396,7 +408,10 @@ async function renderPromotions(){
   });
   if(mainCount&&mainCount<cards.length) cards.splice(mainCount,0,el('h3',{className:'promo-more',textContent:'Outros produtos que mencionam «'+rawTerm+'»'}));
   $('promoProducts').replaceChildren(...cards);
-  if(!shown.length) $('promoProducts').append(empty('Não encontrei «'+rawTerm+'» nos preços atualmente recolhidos. Experimenta outro termo ou remove o filtro de supermercado.'));
+  if(!shown.length){
+    const mercadonaOnly=promoFilter==='mercadona';
+    $('promoProducts').append(empty(mercadonaOnly?'Ainda não existe uma fonte de preços do Mercadona em Portugal integrada.':'Não encontrei produtos com preço confirmado para «'+rawTerm+'» nos catálogos consultados. O ALDI mostra apenas ofertas semanais; Continente, Pingo Doce e Lidl são pesquisados em direto.'));
+  }
 }
 $('promoSearch').oninput = () => {
   if(!$('promoSearch').value.trim()) renderPromotions().catch(()=>toast('Não foi possível carregar as promoções.'));
