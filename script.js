@@ -522,46 +522,18 @@ function upceToUpca(code) {
 }
 
 async function lookupBarcodeProduct(code) {
-  const candidates = [code];
-  if (code.length === 8) {
-    const expanded = upceToUpca(code);
-    if (expanded && expanded !== code) candidates.push(expanded);
-  }
-  let lastError = null;
-  for (const candidate of candidates) {
-    // Primeiro mantém-se a consulta simples que já identificava produtos na versão anterior.
-    const urls = [
-      'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(candidate) + '.json?fields=product_name,brands',
-      'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(candidate) + '.json?fields=code,product_name,product_name_pt,product_name_en,brands,generic_name,generic_name_pt,quantity',
-      'https://world.openfoodfacts.org/api/v0/product/' + encodeURIComponent(candidate) + '.json'
-    ];
-    for (const url of urls) {
-      let controller = null, timeout = null;
-      try {
-        if (typeof AbortController !== 'undefined') {
-          controller = new AbortController();
-          timeout = setTimeout(() => controller.abort(), 8000);
-        }
-        const options = {};
-        if (controller) options.signal = controller.signal;
-        const response = await fetch(url, options);
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        const data = await response.json();
-        const p = data && data.status === 1 && data.product;
-        if (p) {
-          const name = String(p.product_name_pt || p.product_name || p.product_name_en || p.generic_name_pt || p.generic_name || '').trim();
-          if (name) return {product:p, name, code:candidate};
-          if (p.brands || p.quantity) return {product:p, name:'', code:candidate};
-        }
-      } catch (error) {
-        lastError = error;
-      } finally {
-        if (timeout) clearTimeout(timeout);
-      }
-    }
-  }
-  if (lastError) throw lastError;
-  return null;
+  const {data:{session}} = await db.auth.getSession();
+  if (!session?.access_token) throw new Error('Sessão não disponível.');
+  const response = await fetch(SUPABASE_URL + '/functions/v1/mercearia-produtos', {
+    method:'POST',
+    headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer ' + session.access_token},
+    body:JSON.stringify({code})
+  });
+  if (!response.ok) throw new Error('Pesquisa indisponível (' + response.status + ').');
+  const data = await response.json();
+  if (!data.found || !data.product) return null;
+  const p = data.product;
+  return {product:{...p,brands:p.brands || '',quantity:p.quantity || '',image_url:p.image_url || ''},name:String(p.name || '').trim(),code:String(p.code || code)};
 }
 
 async function handleCode(code) {
@@ -785,18 +757,40 @@ async function processBill(file) {
   status.textContent = 'A preparar a imagem...';
   $('billDialog').showModal();
   try {
-    const canvas = await prepareBill(file);
-    status.textContent = 'A preparar o leitor (só demora mais da primeira vez)...';
-    const text = await readBill(canvas, m => { status.textContent = m; });
-    const result = Fatura.parse(text);
-    billRows = result.items.map(it => {
-      const key = Fatura.norm(it.raw);
-      return {on:true, raw:it.raw, auto:it.name, name:aliases[key] || it.name, qty:it.qty, unit:it.unit, total:it.total};
-    });
-    if (result.total) $('billTotal').value = result.total.toFixed(2);
-    status.textContent = billRows.length
-      ? 'Li ' + billRows.length + (billRows.length === 1 ? ' produto' : ' produtos') + '. Confirma os nomes e as quantidades, e desmarca o que não queres.'
-      : 'Não consegui ler produtos. Tenta com a fatura bem esticada, com boa luz e sem sombras, ou junta as linhas à mão.';
+    let mindeeResult = null;
+    try {
+      status.textContent = 'A analisar a fatura...';
+      const {data:{session}} = await db.auth.getSession();
+      if (session?.access_token) {
+        const response = await fetch(SUPABASE_URL + '/functions/v1/mercearia-fatura', {
+          method:'POST',
+          headers:{'Content-Type':file.type || 'image/jpeg','apikey':SUPABASE_KEY,'Authorization':'Bearer ' + session.access_token},
+          body:file
+        });
+        if (response.ok) mindeeResult = await response.json();
+      }
+    } catch (e) { /* Mantém o OCR local como alternativa. */ }
+    if (mindeeResult?.items?.length) {
+      billRows = mindeeResult.items.map(it => {
+        const key = Fatura.norm(it.name);
+        return {on:true,raw:it.name,auto:it.name,name:aliases[key] || it.name,qty:it.qty || 1,unit:it.unit || 0,total:it.total || 0};
+      });
+      if (mindeeResult.total > 0) $('billTotal').value = Number(mindeeResult.total).toFixed(2);
+      status.textContent = 'A leitura inteligente identificou ' + billRows.length + (billRows.length === 1 ? ' produto' : ' produtos') + '. Confirma os dados antes de guardar.';
+    } else {
+      const canvas = await prepareBill(file);
+      status.textContent = 'A preparar o leitor (só demora mais da primeira vez)...';
+      const text = await readBill(canvas, m => { status.textContent = m; });
+      const result = Fatura.parse(text);
+      billRows = result.items.map(it => {
+        const key = Fatura.norm(it.raw);
+        return {on:true,raw:it.raw,auto:it.name,name:aliases[key] || it.name,qty:it.qty,unit:it.unit,total:it.total};
+      });
+      if (result.total) $('billTotal').value = result.total.toFixed(2);
+      status.textContent = billRows.length
+        ? 'Li ' + billRows.length + (billRows.length === 1 ? ' produto' : ' produtos') + '. Confirma os nomes e as quantidades, e desmarca o que não queres.'
+        : 'Não consegui ler produtos. Tenta com a fatura bem esticada, com boa luz e sem sombras, ou junta as linhas à mão.';
+    }
   } catch (e) {
     status.textContent = 'Não consegui ler a fatura (' + (e && e.message ? e.message : 'erro') + '). Podes juntar as linhas à mão.';
   }
