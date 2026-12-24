@@ -1211,3 +1211,102 @@ dialog .chips.quick button:active{border-color:#8A9B82;background:#EDF1EA;color:
 .lotrow input{min-width:0;margin:0}
 .lotrow .close{width:44px;height:44px}
 #pEmpty{display:block;margin:8px auto 0}
+
+
+/* =========================================================
+   REFINAMENTO DE EXPERIÊNCIA — NAVEGAÇÃO E AÇÕES PRINCIPAIS
+   Ajustes visuais e responsivos; sem alterar a lógica da app.
+========================================================= */
+nav{
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  width:min(calc(100% - 28px),620px);
+}
+nav button{
+  min-width:0;
+  padding-inline:8px;
+  white-space:nowrap;
+}
+.home-capture-actions{
+  gap:11px;
+  margin-top:1px;
+}
+.home-capture-action{
+  position:relative;
+  min-height:112px;
+  padding:15px 16px;
+  border-color:#E0D9CC;
+  border-radius:19px;
+  background:linear-gradient(145deg,#FFFEFB 0%,#F5F2EA 100%);
+  box-shadow:0 4px 14px rgba(39,35,27,.035);
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease,background .2s ease;
+}
+.home-capture-action:first-child{
+  border-color:rgba(38,61,49,.24);
+  background:linear-gradient(145deg,#F0F4EF 0%,#E8EEE6 100%);
+}
+.home-capture-action>span{
+  width:32px;
+  height:32px;
+  border-color:rgba(38,61,49,.24);
+  background:rgba(255,255,255,.55);
+  color:#345541;
+}
+.home-capture-action strong{
+  font-size:.86rem;
+  letter-spacing:-.012em;
+}
+.home-capture-action small{
+  font-size:.72rem;
+  line-height:1.4;
+}
+.home-capture-action:hover{
+  transform:translateY(-2px);
+  border-color:#B9C4B5;
+  box-shadow:0 10px 24px rgba(39,35,27,.07);
+}
+.home-capture-action:focus-visible{
+  outline:3px solid rgba(74,124,89,.25);
+  outline-offset:3px;
+}
+.home-footer{
+  flex-wrap:wrap;
+}
+.home-footer .link{
+  padding-inline:4px;
+}
+.stock-search input,
+.shopping-form input,
+#codeForm input,
+.billrow input{
+  font-size:16px;
+}
+@media(max-width:600px){
+  nav{
+    width:calc(100% - 20px);
+    bottom:calc(9px + env(safe-area-inset-bottom));
+    padding:5px;
+  }
+  nav button{
+    height:47px;
+    min-height:47px;
+    padding-inline:2px;
+    font-size:.66rem;
+    letter-spacing:-.025em;
+  }
+  .home-capture-actions{gap:9px}
+  .home-capture-action{
+    min-height:108px;
+    padding:13px 12px;
+    border-radius:16px;
+  }
+  .home-capture-action strong{font-size:.79rem}
+  .home-capture-action small{font-size:.67rem}
+  .home-footer{justify-content:flex-start;column-gap:13px;row-gap:5px}
+  .home-footer>span{width:100%;margin-bottom:5px}
+}
+@media(max-width:360px){
+  nav{width:calc(100% - 14px);gap:1px}
+  nav button{font-size:.61rem;padding-inline:0}
+  .home-capture-action{padding:11px 10px}
+  .home-capture-action strong{font-size:.75rem}
+}
