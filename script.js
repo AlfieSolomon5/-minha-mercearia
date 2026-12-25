@@ -750,28 +750,55 @@ function upceToUpca(code) {
   return [ns, ...manufacturer, ...product, check].join('');
 }
 
+// Consulta direta (do telemóvel) à base Open Food Facts e Open Products Facts. Plano B do serviço do servidor.
+async function lookupDirect(candidates) {
+  const hosts = ['world.openfoodfacts.org', 'world.openproductsfacts.org'];
+  for (const candidate of candidates) {
+    for (const host of hosts) {
+      const url = 'https://' + host + '/api/v2/product/' + encodeURIComponent(candidate) + '.json?fields=code,product_name,product_name_pt,product_name_en,brands,generic_name,generic_name_pt,quantity';
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const response = await fetch(url, {signal:controller.signal});
+        if (!response.ok) continue;
+        const data = await response.json();
+        const p = data && data.status === 1 && data.product;
+        if (!p) continue;
+        const name = String(p.product_name_pt || p.product_name || p.product_name_en || p.generic_name_pt || p.generic_name || '').trim();
+        if (name || p.brands || p.quantity) return {product:{...p, brands:p.brands || '', quantity:p.quantity || ''}, name, code:candidate};
+      } catch (e) { /* tenta a seguinte */ }
+      finally { clearTimeout(timer); }
+    }
+  }
+  return null;
+}
+
 async function lookupBarcodeProduct(code) {
-  const {data:{session}} = await db.auth.getSession();
-  if (!session?.access_token) throw new Error('Sessão não disponível.');
   const candidates = [code];
   if (code.length === 8) {
     const expanded = upceToUpca(code);
     if (expanded && expanded !== code) candidates.push(expanded);
   }
-  for (const candidate of candidates) {
-    const response = await fetch(SUPABASE_URL + '/functions/v1/mercearia-produtos', {
-      method:'POST',
-      headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer ' + session.access_token},
-      body:JSON.stringify({code:candidate})
-    });
-    if (!response.ok) throw new Error('Pesquisa indisponível (' + response.status + ').');
-    const data = await response.json();
-    if (data.found && data.product) {
-      const p = data.product;
-      return {product:{...p,brands:p.brands || '',quantity:p.quantity || '',image_url:p.image_url || ''},name:String(p.name || '').trim(),code:String(p.code || candidate)};
+  try {
+    const {data:{session}} = await db.auth.getSession();
+    if (session?.access_token) {
+      for (const candidate of candidates) {
+        const response = await fetch(SUPABASE_URL + '/functions/v1/mercearia-produtos', {
+          method:'POST',
+          headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer ' + session.access_token},
+          body:JSON.stringify({code:candidate})
+        });
+        if (!response.ok) break;
+        const data = await response.json();
+        if (data.found && data.product) {
+          const p = data.product;
+          const name = String(p.name || '').trim();
+          if (name) return {product:{...p,brands:p.brands || '',quantity:p.quantity || '',image_url:p.image_url || ''}, name, code:String(p.code || candidate)};
+        }
+      }
     }
-  }
-  return null;
+  } catch (e) { /* segue para o plano B */ }
+  return lookupDirect(candidates);
 }
 
 async function handleCode(code) {
@@ -797,7 +824,7 @@ async function handleCode(code) {
     } else if (result) {
       toast('Código encontrado, mas sem nome na base de dados. Escreve o nome; o código fica guardado.');
     } else {
-      toast('Produto não encontrado na base de dados. O código ficou guardado; podes escrever o nome.');
+      toast('Este produto não está na base pública (acontece com marcas brancas). Escreve o nome uma vez; da próxima vez a app reconhece-o pelo código.');
     }
   } catch (e) {
     toast('Não foi possível consultar a base de produtos. O código ficou guardado; tenta novamente ou escreve o nome.');
