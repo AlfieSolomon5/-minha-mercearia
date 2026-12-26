@@ -1729,3 +1729,35 @@ body{width:100%;min-width:0;overflow-x:hidden}
     margin-left:10px;
   }
 }
+
+
+/* Acabamento final dos três logótipos: sem inclinação e com preenchimento consistente */
+.hero-signature{
+  transform:none;
+  overflow:hidden;
+  padding:0;
+  display:grid;
+  place-items:center;
+}
+.hero-signature img{
+  display:block;
+  width:112%;
+  height:112%;
+  max-width:none;
+  max-height:none;
+  object-fit:cover;
+}
+.stock-intro-mark img,
+.expenses-intro-mark img{
+  width:112%;
+  height:112%;
+  max-width:none;
+  max-height:none;
+  object-fit:cover;
+}
+@media(max-width:760px){
+  .hero-signature{
+    transform:none;
+    align-self:center;
+  }
+}
