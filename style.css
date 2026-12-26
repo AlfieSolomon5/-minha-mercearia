@@ -1761,3 +1761,22 @@ body{width:100%;min-width:0;overflow-x:hidden}
     align-self:center;
   }
 }
+
+
+/* Logótipo do ecrã de acesso: alinhado e preenchido */
+#login .mark{
+  transform:none;
+  overflow:hidden;
+  display:grid;
+  place-items:center;
+  padding:0;
+  box-sizing:border-box;
+}
+#login .mark img{
+  display:block;
+  width:112%;
+  height:112%;
+  max-width:none;
+  max-height:none;
+  object-fit:cover;
+}
