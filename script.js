@@ -1012,6 +1012,44 @@ function drawBillRows() {
   }));
 }
 
+// Melhora nomes curtos de talões sem inventar marca, sabor ou variante.
+function normalizeReceiptProductName(value) {
+  let name = String(value || '').replace(/[|_~`^]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!name) return '';
+  const key = Fatura.norm(name);
+  const exact = {
+    'lei m gordo':'Leite Meio-Gordo',
+    'leite m gordo':'Leite Meio-Gordo',
+    'lei meio gordo':'Leite Meio-Gordo',
+    'lei magro':'Leite Magro',
+    'lei g gordo':'Leite Gordo',
+    'lei gordo':'Leite Gordo',
+    'iog nat':'Iogurte Natural',
+    'iogurte nat':'Iogurte Natural',
+    'iog natural':'Iogurte Natural',
+    'agua s gas':'Água sem gás',
+    'agua c gas':'Água com gás',
+    'aze ol':'Azeite',
+    'ovos classe m':'Ovos Classe M',
+    'ovos classe l':'Ovos Classe L'
+  };
+  if (exact[key]) return exact[key];
+  const replacements = [
+    [/\blei\b/gi, 'Leite'],
+    [/\biog\b/gi, 'Iogurte'],
+    [/\bnat\b/gi, 'Natural'],
+    [/\bs\s*gas\b/gi, 'sem gás'],
+    [/\bc\s*gas\b/gi, 'com gás'],
+    [/\bm\s*gordo\b/gi, 'Meio-Gordo'],
+    [/\bmeio\s*gordo\b/gi, 'Meio-Gordo'],
+    [/\bmagro\b/gi, 'Magro'],
+    [/\bg\s*gordo\b/gi, 'Gordo']
+  ];
+  for (const [pattern, replacement] of replacements) name = name.replace(pattern, replacement);
+  name = name.replace(/\s+/g, ' ').replace(/\s+([,.)])/g, '$1').trim();
+  return name.charAt(0).toLocaleUpperCase('pt-PT') + name.slice(1);
+}
+
 async function processBill(file) {
   billRows = [];
   $('billItems').replaceChildren();
@@ -1061,8 +1099,10 @@ async function processBill(file) {
 
     if (mindeeResult?.items?.length) {
       billRows = mindeeResult.items.map(it => {
-        const key = Fatura.norm(it.name);
-        return {on:true,raw:it.name,auto:it.name,name:aliases[key] || it.name,qty:it.qty || 1,unit:it.unit || 0,total:it.total || 0};
+        const raw = String(it.name || '').trim();
+        const key = Fatura.norm(raw);
+        const normalized = normalizeReceiptProductName(raw);
+        return {on:true,raw,auto:normalized,name:aliases[key] || normalized,qty:it.qty || 1,unit:it.unit || 0,total:it.total || 0};
       });
       if (mindeeResult.total > 0) $('billTotal').value = Number(mindeeResult.total).toFixed(2);
       status.textContent = 'A leitura inteligente identificou ' + billRows.length + (billRows.length === 1 ? ' produto' : ' produtos') + '. Confirma os dados antes de guardar.';
@@ -1078,7 +1118,8 @@ async function processBill(file) {
       const result = Fatura.parse(text);
       billRows = result.items.map(it => {
         const key = Fatura.norm(it.raw);
-        return {on:true,raw:it.raw,auto:it.name,name:aliases[key] || it.name,qty:it.qty,unit:it.unit,total:it.total};
+        const normalized = normalizeReceiptProductName(it.raw || it.name);
+        return {on:true,raw:it.raw,auto:normalized,name:aliases[key] || normalized,qty:it.qty,unit:it.unit,total:it.total};
       });
       if (result.total) $('billTotal').value = result.total.toFixed(2);
       status.textContent = billRows.length
