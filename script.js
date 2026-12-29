@@ -1023,18 +1023,27 @@ async function processBill(file) {
   $('billDialog').showModal();
   try {
     let mindeeResult = null;
+    let mindeeTimer;
     try {
       status.textContent = 'A analisar a fatura...';
       const {data:{session}} = await db.auth.getSession();
       if (session?.access_token) {
+        const controller = new AbortController();
+        mindeeTimer = setTimeout(() => controller.abort(), 18000);
         const response = await fetch(SUPABASE_URL + '/functions/v1/mercearia-fatura', {
           method:'POST',
           headers:{'Content-Type':file.type || 'image/jpeg','apikey':SUPABASE_KEY,'Authorization':'Bearer ' + session.access_token},
-          body:file
+          body:file,
+          signal:controller.signal
         });
         if (response.ok) mindeeResult = await response.json();
       }
-    } catch (e) { /* Mantém o OCR local como alternativa. */ }
+    } catch (e) {
+      // Se o serviço remoto demorar ou falhar, continua automaticamente com o OCR local.
+      mindeeResult = null;
+    } finally {
+      if (mindeeTimer) clearTimeout(mindeeTimer);
+    }
     if (mindeeResult?.items?.length) {
       billRows = mindeeResult.items.map(it => {
         const key = Fatura.norm(it.name);
