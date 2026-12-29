@@ -1021,29 +1021,44 @@ async function processBill(file) {
   const status = $('billStatus');
   status.textContent = 'A preparar a imagem...';
   $('billDialog').showModal();
+
+  const timeout = (promise, ms, message) => Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))
+  ]);
+
   try {
     let mindeeResult = null;
-    let mindeeTimer;
+    status.textContent = 'A contactar o serviço de leitura...';
     try {
-      status.textContent = 'A analisar a fatura...';
-      const {data:{session}} = await db.auth.getSession();
-      if (session?.access_token) {
+      // O limite inclui também a obtenção da sessão: não deixar a interface presa antes do pedido.
+      mindeeResult = await timeout((async () => {
+        const authResult = await db.auth.getSession();
+        const session = authResult?.data?.session;
+        if (!session?.access_token) return null;
         const controller = new AbortController();
-        mindeeTimer = setTimeout(() => controller.abort(), 18000);
-        const response = await fetch(SUPABASE_URL + '/functions/v1/mercearia-fatura', {
-          method:'POST',
-          headers:{'Content-Type':file.type || 'image/jpeg','apikey':SUPABASE_KEY,'Authorization':'Bearer ' + session.access_token},
-          body:file,
-          signal:controller.signal
-        });
-        if (response.ok) mindeeResult = await response.json();
-      }
-    } catch (e) {
-      // Se o serviço remoto demorar ou falhar, continua automaticamente com o OCR local.
+        const abortTimer = setTimeout(() => controller.abort(), 16000);
+        try {
+          const response = await fetch(SUPABASE_URL + '/functions/v1/mercearia-fatura', {
+            method:'POST',
+            headers:{
+              'Content-Type':file.type || 'image/jpeg',
+              'apikey':SUPABASE_KEY,
+              'Authorization':'Bearer ' + session.access_token
+            },
+            body:file,
+            signal:controller.signal
+          });
+          if (!response.ok) return null;
+          return await response.json();
+        } finally {
+          clearTimeout(abortTimer);
+        }
+      })(), 18000, 'O serviço remoto demorou demasiado tempo.');
+    } catch (remoteError) {
       mindeeResult = null;
-    } finally {
-      if (mindeeTimer) clearTimeout(mindeeTimer);
     }
+
     if (mindeeResult?.items?.length) {
       billRows = mindeeResult.items.map(it => {
         const key = Fatura.norm(it.name);
@@ -1052,9 +1067,14 @@ async function processBill(file) {
       if (mindeeResult.total > 0) $('billTotal').value = Number(mindeeResult.total).toFixed(2);
       status.textContent = 'A leitura inteligente identificou ' + billRows.length + (billRows.length === 1 ? ' produto' : ' produtos') + '. Confirma os dados antes de guardar.';
     } else {
+      status.textContent = 'A iniciar o leitor alternativo...';
       const canvas = await prepareBill(file);
-      status.textContent = 'A preparar o leitor (só demora mais da primeira vez)...';
-      const text = await readBill(canvas, m => { status.textContent = m; });
+      status.textContent = 'A ler a fatura. A primeira leitura pode demorar um pouco...';
+      const text = await timeout(
+        readBill(canvas, m => { status.textContent = m; }),
+        60000,
+        'O leitor demorou demasiado tempo a responder.'
+      );
       const result = Fatura.parse(text);
       billRows = result.items.map(it => {
         const key = Fatura.norm(it.raw);
@@ -1063,14 +1083,15 @@ async function processBill(file) {
       if (result.total) $('billTotal').value = result.total.toFixed(2);
       status.textContent = billRows.length
         ? 'Li ' + billRows.length + (billRows.length === 1 ? ' produto' : ' produtos') + '. Confirma os nomes e as quantidades, e desmarca o que não queres.'
-        : 'Não consegui ler produtos. Tenta com a fatura bem esticada, com boa luz e sem sombras, ou junta as linhas à mão.';
+        : 'A imagem foi processada, mas não encontrei linhas de produtos. Podes juntar as linhas manualmente.';
     }
   } catch (e) {
-    status.textContent = 'Não consegui ler a fatura (' + (e && e.message ? e.message : 'erro') + '). Podes juntar as linhas à mão.';
+    status.textContent = 'A leitura automática não terminou: ' + (e?.message || 'erro desconhecido') + ' Podes juntar as linhas manualmente.';
+  } finally {
+    $('billSave').disabled = false;
+    drawBillRows();
+    renderBill();
   }
-  $('billSave').disabled = false;
-  drawBillRows();
-  renderBill();
 }
 
 async function saveBill() {
