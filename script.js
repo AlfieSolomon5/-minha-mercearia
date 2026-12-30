@@ -1104,7 +1104,7 @@ async function processBill(file) {
     }
 
     if (mindeeResult?.items?.length) {
-      billMeta = {supplier:String(mindeeResult.supplier || '').trim(), date:/^\\d{4}-\\d{2}-\\d{2}$/.test(String(mindeeResult.date || '')) ? String(mindeeResult.date) : ''};
+      billMeta = {supplier:String(mindeeResult.supplier || '').trim(), date:/^\d{4}-\d{2}-\d{2}$/.test(String(mindeeResult.date || '')) ? String(mindeeResult.date) : ''};
       billRows = mindeeResult.items.map(it => {
         const raw = String(it.name || '').trim();
         const key = Fatura.norm(raw);
