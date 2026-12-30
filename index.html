@@ -46,9 +46,7 @@
     <section id="inicio" class="screen home-screen">
       <header class="hero">
         <div class="hero-copy">
-          <span>Minha Mercearia · Caderno da casa</span>
           <h1>A nossa casa,<br>em equilíbrio.</h1>
-          <p>Uma visão serena da despensa, das compras e das pequenas coisas que mantêm tudo a funcionar.</p>
         </div>
         <button class="account-trigger" id="accountBtn" type="button" aria-label="Abrir perfil e definições" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5.2 19.2c.8-3.1 3.2-4.8 6.8-4.8s6 1.7 6.8 4.8"/></svg></button>
         <div class="hero-signature" aria-hidden="true"><img src="icons/brand-mark.svg" alt=""></div>
@@ -56,10 +54,7 @@
 
       <div class="home-dashboard">
         <section class="home-attention" aria-label="Resumo de atenção">
-          <div class="home-section-heading">
-            <div><span class="home-eyebrow">O que importa hoje</span><h2>Precisa de atenção</h2></div>
-            <span class="home-index">01 / CUIDAR</span>
-          </div>
+          <h2 class="home-h2">Precisa de atenção</h2>
           <div class="home-alerts">
             <button class="card alert home-alert home-alert-expiry" data-go="despensa">
               <span class="home-alert-symbol" aria-hidden="true">⌁</span>
@@ -77,38 +72,15 @@
         </section>
 
         <aside class="home-side">
-          <div class="home-section-heading home-actions-heading">
-            <div><span class="home-eyebrow">Pequenos gestos</span><h2>Ações rápidas</h2></div>
-            <span class="home-index">02 / FAZER</span>
-          </div>
-          <div class="two home-quick-actions">
-            <button class="tile dark home-add-tile" id="quickAdd">
-              <span class="home-tile-icon" aria-hidden="true">＋</span>
-              <strong>Adicionar produto</strong>
-              <small>Registar uma entrada na despensa</small>
-              <span class="home-tile-arrow" aria-hidden="true">›</span>
-            </button>
-            <button class="tile sand home-shop-tile" data-go="lista">
-              <span class="home-tile-icon home-list-icon" aria-hidden="true">≡</span>
-              <strong>Ir às compras</strong>
-              <small id="tList"></small>
-              <span class="home-tile-arrow" aria-hidden="true">›</span>
-            </button>
-          </div>
-          <div class="home-capture-actions" aria-label="Leitura de compras">
-            <button class="home-capture-action" id="homeScanBtn" type="button">
-              <span aria-hidden="true">▦</span>
-              <strong>Ler código de barras</strong>
-              <small>Identificar um produto</small>
-            </button>
-            <button class="home-capture-action" id="billBtn" type="button">
-              <span aria-hidden="true">▤</span>
-              <strong>Fotografar fatura</strong>
-              <small>Adicionar compras à despensa</small>
-            </button>
+          <h2 class="home-h2">Ações rápidas</h2>
+          <div class="qa-grid">
+            <button class="qa qa-main" id="quickAdd" type="button"><span aria-hidden="true">＋</span><strong>Adicionar produto</strong></button>
+            <button class="qa" id="homeScanBtn" type="button"><span aria-hidden="true">▦</span><strong>Ler código de barras</strong></button>
+            <button class="qa" id="billBtn" type="button"><span aria-hidden="true">▤</span><strong>Fotografar fatura</strong></button>
+            <button class="qa" data-go="lista" type="button"><span aria-hidden="true">≡</span><strong>Ir às compras</strong><small id="tList"></small></button>
           </div>
           <button class="card between home-expense-card" data-go="despesas">
-            <span class="home-expense-copy"><span class="home-eyebrow">Controlo da casa</span><strong>Gasto este mês</strong></span>
+            <span class="home-expense-copy"><strong>Gasto este mês</strong></span>
             <strong id="homeMonth">0,00 €</strong>
             <span class="home-arrow" aria-hidden="true">›</span>
           </button>
@@ -120,9 +92,7 @@
     <section id="despensa" class="screen stock-screen" hidden>
       <header class="stock-intro">
         <div>
-          <span class="section-kicker">O que temos em casa</span>
           <h1>Despensa</h1>
-          <p>Uma visão organizada de tudo o que guardamos, usamos e precisamos de repor.</p>
         </div>
         <span class="stock-intro-mark" aria-hidden="true"><img src="icons/brand-mark.svg" alt=""></span>
       </header>
@@ -132,16 +102,11 @@
           <span aria-hidden="true">⌕</span>
           <input id="search" type="search" placeholder="Procurar produto" aria-label="Procurar produto">
         </label>
-        <div class="stock-filter-heading">
-          <span>Organizar por espaço</span>
-          <span>FILTRAR</span>
-        </div>
         <div class="chips stock-filters" id="filters"></div>
       </div>
 
       <div class="stock-list-heading">
         <span>Os nossos produtos</span>
-        <span>QUANTIDADE</span>
       </div>
       <div id="stockList" class="list stock-list"></div>
 
@@ -162,7 +127,6 @@
           <h1>Lista de compras</h1>
           <p>As pequenas coisas que faltam, reunidas num só lugar.</p>
         </div>
-        <span class="shopping-intro-mark" aria-hidden="true">01<br><i>LISTA</i></span>
       </header>
 
       <div class="shopping-add-panel">
@@ -176,7 +140,6 @@
 
       <div class="shopping-list-heading">
         <div><span class="shopping-overline">A nossa seleção</span><h2>Por comprar</h2></div>
-        <span class="shopping-list-note">ASSINALAR QUANDO COMPRADO</span>
       </div>
       <div id="shopList" class="list shopping-list"></div>
       <button class="btn shopping-stock-up" id="stockUp" hidden></button>
@@ -206,7 +169,6 @@
       <section class="expenses-categories" aria-label="Despesas por categoria">
         <div class="expenses-section-heading">
           <div><span class="expenses-overline">Para onde vai</span><h2>Por categoria</h2></div>
-          <span class="expenses-section-index">01 / DISTRIBUIÇÃO</span>
         </div>
         <div id="chart" class="expenses-chart"></div>
       </section>
@@ -214,7 +176,6 @@
       <section class="expenses-movements" aria-label="Histórico de despesas">
         <div class="expenses-section-heading">
           <div><span class="expenses-overline">O registo da casa</span><h2>Movimentos</h2></div>
-          <span class="expenses-section-index">02 / HISTÓRICO</span>
         </div>
         <div id="expenseList" class="list expenses-list"></div>
       </section>
@@ -228,7 +189,6 @@
           <h1>Comparar preços</h1>
           <p>Pesquisa um produto e compara os preços disponíveis, do mais baixo ao mais alto.</p>
         </div>
-        <span class="promotions-intro-mark" aria-hidden="true">03<br><i>POUPAR</i></span>
       </header>
 
       <form id="promoSearchForm" class="promotions-search-form">

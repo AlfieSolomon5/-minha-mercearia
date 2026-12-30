@@ -150,11 +150,14 @@ function renderStock() {
     const notes = [p.location || 'Despensa'];
     if (Number(p.quantity) === 0) notes.push('Acabou');
     else if (isLow(p)) notes.push('A acabar');
-    if (p.expiry_date) notes.push(expiryText(p.expiry_date));
+    const d = p.expiry_date ? daysTo(p.expiry_date) : null;
+    const tag = d === null ? null : d <= 7 && Number(p.quantity) > 0
+      ? el('span', {className:'tag ' + (d <= 2 ? 'hot' : 'warm'), textContent:expiryText(p.expiry_date)})
+      : el('span', {textContent:expiryText(p.expiry_date)});
     return el('div', {className:'item'},
       el('button', {className:'info', title:'Editar', onclick:() => openProduct(p)},
         el('strong', {textContent:p.name}),
-        el('small', {textContent:notes.join(' · '), className:isLow(p) || expiring(p) ? 'warn' : ''})),
+        el('small', {}, notes.join(' · '), ...(tag ? [' · ', tag] : []))),
       el('button', {className:'round', textContent:'−', ariaLabel:'Retirar um ' + p.name, onclick:() => step(p, -1)}),
       el('strong', {className:'qty', textContent:num(p.quantity)}),
       el('button', {className:'round fill', textContent:'+', ariaLabel:'Juntar um ' + p.name, onclick:() => step(p, 1)}));
@@ -1285,3 +1288,13 @@ $('inviteBtn').onclick = async () => { if ($('accountDialog').open) $('accountDi
     $('invShare').onclick = () => navigator.share ? navigator.share({text}).catch(() => {}) : navigator.clipboard.writeText(text).then(() => toast('Convite copiado.'));
   } catch (err) { $('invInfo').textContent = 'Não foi possível criar o convite: ' + err.message; }
 };
+
+
+// O botão "+" afasta-se ao descer a página, para não tapar os botões das linhas.
+let lastY = 0;
+window.addEventListener('scroll', () => {
+  const y = window.scrollY;
+  if (y > lastY + 4 && y > 120) $('fab').classList.add('away');
+  else if (y < lastY - 4) $('fab').classList.remove('away');
+  lastY = y;
+}, {passive:true});
