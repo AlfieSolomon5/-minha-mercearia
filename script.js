@@ -447,7 +447,7 @@ async function renderPromotions(){
       el('strong',{className:'promo-product-current',textContent:money(p.current_price)}),
       ...(p.previous_price&&Number(p.previous_price)>Number(p.current_price)?[el('span',{className:'promo-product-previous',textContent:money(p.previous_price)})]:[])
     );
-    const validity=[p.valid_from?'Desde '+promoDate(p.valid_from):'',p.valid_until?'Até '+promoDate(p.valid_until):''].filter(Boolean).join(' · ');
+    const validity=[p.valid_from?'Desde '+promoDate(p.valid_from):'',p.valid_until?'Até '+promoDate(p.valid_until):'',(!p.valid_from&&!p.valid_until?'Validade não indicada pela loja':'')].filter(Boolean).join(' · ');
     return el('article',{className:'promo-product'},
       el('div',{className:'promo-product-visual'},visual),
       el('div',{className:'promo-product-copy'},
