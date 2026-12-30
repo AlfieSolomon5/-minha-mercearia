@@ -16,6 +16,7 @@ const same = (a, b) => a.trim().toLocaleLowerCase('pt') === b.trim().toLocaleLow
 let stock = [], shopping = [], expenses = [], aliases = {}, lots = [], editLots = [];
 let filter = 'Tudo', screen = 'inicio', editing = null, busy = false, barcode = null;
 let billSaveKey = null, billMeta = {supplier:'', date:''};
+let shoppingSaveKey = null;
 const ticked = new Set(); // sugestões automáticas já no carrinho
 
 function el(tag, props = {}, ...children) {
@@ -74,14 +75,8 @@ const movement = (id, name, type, quantity) =>
 
 // Lê a quantidade atual antes de mudar, para não apagar alterações de outra pessoa.
 async function changeQty(id, delta) {
-  const item = await q(db.from('stock_items').select('*').eq('id', id).single());
-  const quantity = round(Math.max(0, Number(item.quantity) + delta));
-  const real = round(quantity - Number(item.quantity));
-  if (!real) return 0;
-  await q(db.from('stock_items').update({quantity, updated_at:new Date().toISOString()}).eq('id', id));
-  await movement(id, item.name, real > 0 ? 'Entrada' : 'Saída', Math.abs(real));
-  if (real < 0) await useLots(id, -real);
-  return real;
+  const result = await q(db.rpc('adjust_stock_atomic', {p_stock_id:id, p_delta:delta, p_movement_type:null}));
+  return Number(result?.delta || 0);
 }
 
 // Ao tirar unidades, gasta primeiro as que expiram mais cedo e atualiza a validade do produto.
@@ -190,20 +185,25 @@ function renderShopping(entries) {
 }
 
 async function stockUp(total) {
-  for (const e of shoppingEntries().filter(e => e.done)) {
-    const target = stock.find(p => e.stockId ? p.id === e.stockId : same(p.name, e.name));
-    if (target) await changeQty(target.id, e.quantity);
-    else {
-      const item = await q(db.from('stock_items').insert({name:e.name, quantity:e.quantity}).select().single());
-      await movement(item.id, item.name, 'Entrada', e.quantity);
-    }
-    if (e.stockId) ticked.delete(e.stockId);
-    else await q(db.from('shopping_items').delete().eq('id', e.id));
-  }
-  if (total > 0) {
-    await q(db.from('expenses').insert({description:'Compras', amount:total, category:'Mercearia', purchase_date:todayISO()}));
-    toast('Compras guardadas e despesa de ' + money(total) + ' registada.');
-  } else toast('Compras guardadas na despensa.');
+  const selected = shoppingEntries().filter(e => e.done);
+  if (!selected.length) return;
+  if (!shoppingSaveKey) shoppingSaveKey = crypto.randomUUID();
+  const result = await q(db.rpc('complete_shopping_atomic', {
+    p_idempotency_key:shoppingSaveKey,
+    p_entries:selected.map(e => ({
+      name:e.name,
+      quantity:round(e.quantity),
+      stock_id:e.stockId || null,
+      shopping_id:e.stockId ? null : e.id
+    })),
+    p_total:Math.max(0,Number(total)||0)
+  }));
+  selected.forEach(e => { if (e.stockId) ticked.delete(e.stockId); });
+  shoppingSaveKey = null;
+  toast(result?.duplicate
+    ? 'Esta compra já tinha sido guardada. Não foram criados registos duplicados.'
+    : (selected.length + (selected.length===1?' produto guardado':' produtos guardados') +
+      (Number(total)>0 ? ' e despesa de '+money(total)+' registada.' : ' na despensa.')));
 }
 
 function renderExpenses() {
@@ -513,25 +513,14 @@ async function saveProduct() {
   };
   if (!item.name) throw new Error('falta o nome do produto');
   const newLots = editLots.filter(l => l.expiry_date && Number(l.quantity) > 0);
-  const dates = [...newLots.map(l => l.expiry_date), item.expiry_date].filter(Boolean).sort();
-  if (newLots.length) item.expiry_date = dates[0];
-  const saveLots = async id => {
-    await q(db.from('stock_lots').delete().eq('stock_item_id', id));
-    if (newLots.length) await q(db.from('stock_lots').insert(newLots.map(l => ({stock_item_id:id, quantity:round(l.quantity), expiry_date:l.expiry_date}))));
-  };
-  if (editing) {
-    const diff = round(item.quantity - Number(editing.quantity));
-    if (!diff) delete item.quantity; // não desfazer alterações feitas noutro telemóvel
-    await q(db.from('stock_items').update({...item, updated_at:new Date().toISOString()}).eq('id', editing.id));
-    if (diff) await movement(editing.id, item.name, diff > 0 ? 'Ajuste (+)' : 'Ajuste (-)', Math.abs(diff));
-    await saveLots(editing.id);
-  } else {
-    const saved = await q(db.from('stock_items').insert({...item, unit:'unidade'}).select().single());
-    await movement(saved.id, saved.name, 'Entrada', saved.quantity);
-    await saveLots(saved.id);
-  }
+  const result = await q(db.rpc('save_product_atomic', {
+    p_stock_id:editing?.id || null,
+    p_original_quantity:editing ? Number(editing.quantity) : null,
+    p_item:item,
+    p_lots:newLots.map(l => ({quantity:round(l.quantity), expiry_date:l.expiry_date}))
+  }));
   $('productDialog').close();
-  toast('Guardado.');
+  toast('Guardado. Quantidade: '+num(result.quantity)+'.');
 }
 
 
@@ -547,10 +536,7 @@ $('pEmpty').onclick = () => {
   const p = editing;
   $('productDialog').close();
   run(async () => {
-    await q(db.from('stock_lots').delete().eq('stock_item_id', p.id));
-    const quantity = Number(p.quantity);
-    await q(db.from('stock_items').update({quantity:0, expiry_date:null, updated_at:new Date().toISOString()}).eq('id', p.id));
-    if (quantity > 0) await movement(p.id, p.name, 'Saída', quantity);
+    const result = await q(db.rpc('adjust_stock_atomic', {p_stock_id:p.id, p_delta:-Number(p.quantity), p_movement_type:'Saída'}));
     toast(p.name + ' marcado como acabou e foi para a lista.');
   });
 };
