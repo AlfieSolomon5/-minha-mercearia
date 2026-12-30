@@ -1298,3 +1298,25 @@ window.addEventListener('scroll', () => {
   else if (y < lastY - 4) $('fab').classList.remove('away');
   lastY = y;
 }, {passive:true});
+
+
+// ---------- Cópia de segurança: descarregar todos os dados ----------
+$('exportBtn').onclick = async () => {
+  try {
+    const tables = ['stock_items', 'stock_lots', 'shopping_items', 'expenses', 'stock_movements', 'alias_fatura'];
+    const result = {guardado_em:new Date().toISOString()};
+    for (const t of tables) result[t] = await q(db.from(t).select('*'));
+    const text = JSON.stringify(result, null, 2);
+    const name = 'minha-mercearia-' + todayISO() + '.json';
+    const file = new File([text], name, {type:'application/json'});
+    if (navigator.canShare && navigator.canShare({files:[file]})) {
+      try { await navigator.share({files:[file], title:'Cópia de segurança'}); toast('Cópia de segurança pronta.'); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const url = URL.createObjectURL(file);
+    const a = el('a', {href:url, download:name});
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast('Cópia de segurança descarregada.');
+  } catch (e) { toast('Não foi possível exportar: ' + e.message); }
+};
