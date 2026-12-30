@@ -1780,3 +1780,36 @@ body{width:100%;min-width:0;overflow-x:hidden}
   max-height:none;
   object-fit:cover;
 }
+
+
+/* ===== Ajustes de uso (auditoria): alvos de toque, lupa, validade, Início compacto ===== */
+#app .item .round{width:44px;height:44px;min-height:44px}
+#app .item .close,#app .item .tick{width:44px;height:44px;min-height:44px}
+#app .item .tick{position:relative;isolation:isolate;border:0;background:transparent;border-radius:50%;display:grid;place-items:center;color:#fff}
+#app .item .tick::before{content:"";position:absolute;inset:7px;z-index:-1;border:1.5px solid #BDB7AC;border-radius:50%;background:#FFFEFB}
+#app .done .item .tick::before,#app .item.done .tick::before{background:#4A7C59;border-color:#4A7C59}
+#promoFilters{flex-wrap:wrap}
+#promoFilters button{min-height:44px}
+#despensa .stock-search input{padding-left:56px}
+#fab{transition:transform .25s ease,opacity .25s ease}
+#fab.away{transform:translateY(130px);opacity:0;pointer-events:none}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;font-weight:600;font-size:.74rem;line-height:1.5}
+.tag.hot{background:#F6DDD3;color:#A9421F}
+.tag.warm{background:#F6EAD3;color:#8A5A12}
+#despensa .stock-intro{padding:4px 0 12px}
+#despensa .stock-intro h1{margin:0;font-size:2.3rem}
+#despensa .stock-intro-mark{width:56px;height:56px}
+
+#inicio .hero{min-height:0;padding:22px 22px;border-radius:26px;align-items:center}
+#inicio .hero h1{margin:0;font-size:clamp(1.7rem,7vw,2.3rem);line-height:1.08}
+#inicio .hero .hero-signature{width:72px;height:72px;margin:0 52px 0 12px}
+#inicio .home-h2{margin:0;font:500 1.35rem/1.2 var(--serif);color:var(--forest)}
+#inicio .home-alerts{gap:0;background:#FFFEFB;border:1px solid var(--line);border-radius:22px;overflow:hidden}
+#inicio .home-alerts .home-alert{min-height:88px;border:0;border-radius:0;background:transparent;box-shadow:none}
+#inicio .home-alerts .home-alert+.home-alert{border-top:1px solid var(--line)}
+#inicio .qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#inicio .qa{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;min-height:96px;padding:14px;border-radius:20px;border:1px solid var(--line);background:#FFFEFB;text-align:left;color:var(--forest)}
+#inicio .qa>span{font-size:1.5rem;line-height:1}
+#inicio .qa strong{font:500 1.05rem/1.15 var(--serif)}
+#inicio .qa small{margin:0;color:#777166;font-size:.74rem}
+#inicio .qa.qa-main{background:#263d31;border-color:#263d31;color:#FCFBF9}
