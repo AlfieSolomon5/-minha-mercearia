@@ -15,6 +15,7 @@ const same = (a, b) => a.trim().toLocaleLowerCase('pt') === b.trim().toLocaleLow
 
 let stock = [], shopping = [], expenses = [], aliases = {}, lots = [], editLots = [];
 let filter = 'Tudo', screen = 'inicio', editing = null, busy = false, barcode = null;
+let billSaveKey = null, billMeta = {supplier:'', date:''};
 const ticked = new Set(); // sugestões automáticas já no carrinho
 
 function el(tag, props = {}, ...children) {
@@ -1054,6 +1055,8 @@ function normalizeReceiptProductName(value) {
 }
 
 async function processBill(file) {
+  billSaveKey = null;
+  billMeta = {supplier:'', date:''};
   billRows = [];
   $('billItems').replaceChildren();
   $('billTotal').value = '';
@@ -1101,6 +1104,7 @@ async function processBill(file) {
     }
 
     if (mindeeResult?.items?.length) {
+      billMeta = {supplier:String(mindeeResult.supplier || '').trim(), date:/^\\d{4}-\\d{2}-\\d{2}$/.test(String(mindeeResult.date || '')) ? String(mindeeResult.date) : ''};
       billRows = mindeeResult.items.map(it => {
         const raw = String(it.name || '').trim();
         const key = Fatura.norm(raw);
@@ -1139,31 +1143,43 @@ async function processBill(file) {
 }
 
 async function saveBill() {
-  // Junta linhas com o mesmo nome e guarda os nomes que corrigiste, para a próxima vez.
   const merged = new Map();
+  const aliasesToSave = [];
   for (const r of billRows) {
-    const name = r.name.trim();
-    if (!r.on || !name || !(r.qty > 0)) continue;
+    const name = String(r.name || '').trim();
+    if (!r.on || !name || !(Number(r.qty) > 0)) continue;
     if (r.raw && Fatura.norm(name) !== Fatura.norm(r.auto)) {
-      await q(db.from('alias_fatura').upsert({original:Fatura.norm(r.raw), nome:name}));
+      aliasesToSave.push({original:Fatura.norm(r.raw), nome:name});
     }
     const key = Fatura.norm(name), cur = merged.get(key);
-    if (cur) cur.qty = round(cur.qty + r.qty); else merged.set(key, {name, qty:round(r.qty), unit:r.unit || 0});
+    if (cur) cur.qty = round(cur.qty + Number(r.qty));
+    else merged.set(key, {name, qty:round(r.qty), unit:Number(r.unit) || 0});
   }
-  for (const it of merged.values()) {
-    const target = stock.find(p => same(p.name, it.name));
-    if (target) {
-      await changeQty(target.id, it.qty);
-      if (it.unit > 0) await q(db.from('stock_items').update({purchase_price:it.unit}).eq('id', target.id));
-    } else {
-      const item = await q(db.from('stock_items').insert({name:it.name, quantity:it.qty, unit:'unidade', purchase_price:it.unit}).select().single());
-      await movement(item.id, item.name, 'Entrada', it.qty);
-    }
+
+  if (!merged.size && !(Number($('billTotal').value || 0) > 0)) {
+    toast('Não há produtos nem valor para guardar.');
+    return;
   }
-  const total = Number($('billTotal').value || 0);
-  if (total > 0) await q(db.from('expenses').insert({description:'Fatura', amount:total, category:'Mercearia', purchase_date:todayISO()}));
-  $('billDialog').close();
-  toast(merged.size + (merged.size === 1 ? ' produto guardado' : ' produtos guardados') + (total > 0 ? ' e despesa de ' + money(total) + ' registada.' : '.'));
+
+  if (!billSaveKey) billSaveKey = crypto.randomUUID();
+  $('billSave').disabled = true;
+  try {
+    const result = await q(db.rpc('save_invoice_atomic', {
+      p_idempotency_key:billSaveKey,
+      p_items:[...merged.values()].map(it => ({name:it.name, qty:it.qty, unit:it.unit})),
+      p_total:Number($('billTotal').value || 0),
+      p_supplier:billMeta.supplier || null,
+      p_invoice_date:billMeta.date || null,
+      p_aliases:aliasesToSave
+    }));
+    $('billDialog').close();
+    billSaveKey = null;
+    toast(result?.duplicate
+      ? 'Esta fatura já tinha sido guardada. Não foram criados registos duplicados.'
+      : merged.size + (merged.size === 1 ? ' produto guardado' : ' produtos guardados') + (Number($('billTotal').value || 0) > 0 ? ' e despesa registada.' : '.'));
+  } finally {
+    $('billSave').disabled = false;
+  }
 }
 
 $('billBtn').onclick = () => { $('billFile').value = ''; $('billFile').click(); };
