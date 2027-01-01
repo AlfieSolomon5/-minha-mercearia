@@ -1813,3 +1813,14 @@ body{width:100%;min-width:0;overflow-x:hidden}
 #inicio .qa strong{font:500 1.05rem/1.15 var(--serif)}
 #inicio .qa small{margin:0;color:#777166;font-size:.74rem}
 #inicio .qa.qa-main{background:#263d31;border-color:#263d31;color:#FCFBF9}
+
+/* Painel de diagnóstico da aplicação */
+.status-results{display:flex;flex-direction:column;gap:8px;margin:4px 0 14px}
+.status-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 13px;border:1px solid var(--line);border-radius:13px;background:#fffefa}
+.status-row strong{display:block;color:var(--forest);font-size:.88rem}
+.status-row small{display:block;margin-top:3px;color:var(--muted);font-size:.73rem;line-height:1.4}
+.status-pill{font-size:.7rem;font-weight:700;white-space:nowrap;padding:5px 8px;border-radius:20px;background:#edf0e9;color:var(--forest)}
+.status-pill.warn{background:#f7efdf;color:#8a6427}
+.status-pill.bad{background:#f5e8e2;color:#9a4f36}
+.status-note{font-size:.72rem;line-height:1.45;color:var(--muted);margin:12px 0 0}
+#statusDialog .btn{width:100%;min-height:48px;border-radius:13px}
