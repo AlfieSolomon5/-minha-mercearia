@@ -438,6 +438,7 @@ async function renderPromotions(){
     livePriceCache.set(cacheKey,{data:liveData,fetchedAt:Date.now()});
     while(livePriceCache.size > LIVE_PRICE_CACHE_MAX) livePriceCache.delete(livePriceCache.keys().next().value);
   }
+  clearAppAlert('prices');
 
   const searchTokens = queryTokens.filter(t => !['fruta','fruto','fresca','fresco','frescas','frescos'].includes(t));
   const matchesToken = (queryToken, productToken) =>
@@ -1236,6 +1237,7 @@ async function processBill(file) {
         ? 'Li ' + billRows.length + (billRows.length === 1 ? ' produto' : ' produtos') + '. Confirma os nomes e as quantidades, e desmarca o que não queres.'
         : 'A imagem foi processada, mas não encontrei linhas de produtos. Podes juntar as linhas manualmente.';
     }
+    clearAppAlert('invoice');
   } catch (e) {
     const detail=e?.message || 'erro desconhecido';
     status.textContent = 'A leitura automática não terminou: ' + detail + ' Podes juntar as linhas manualmente.';
