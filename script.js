@@ -975,15 +975,23 @@ async function prepareBill(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-async function readBill(canvas, progress) {
+async function readBill(canvas, progress, signal) {
+  const checkCancelled = () => {
+    if (signal?.aborted) throw new DOMException('Leitura cancelada.', 'AbortError');
+  };
+  checkCancelled();
   if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  checkCancelled();
   const logger = m => { if (m.status === 'recognizing text') progress('A ler a fatura... ' + Math.round(m.progress * 100) + '%'); };
   let worker;
   try { worker = await Tesseract.createWorker('por', 1, {logger, langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/por/4.0.0_best_int'}); }
-  catch (e) { worker = await Tesseract.createWorker('por', 1, {logger}); }
+  catch (e) { checkCancelled(); worker = await Tesseract.createWorker('por', 1, {logger}); }
   try {
+    checkCancelled();
     await worker.setParameters({tessedit_pageseg_mode:'6', preserve_interword_spaces:'1'});
+    checkCancelled();
     const result = await worker.recognize(canvas);
+    checkCancelled();
     return result.data.text;
   } finally { await worker.terminate(); }
 }
@@ -1050,7 +1058,10 @@ function normalizeReceiptProductName(value) {
   return name.replace(/(^|[\s/-])([\p{L}])/gu, (match, sep, letter) => sep + letter.toLocaleUpperCase('pt-PT'));
 }
 
+let billOcrController = null;
 async function processBill(file) {
+  billOcrController?.abort();
+  billOcrController = null;
   billSaveKey = null;
   billMeta = {supplier:'', date:''};
   billRows = [];
@@ -1062,10 +1073,16 @@ async function processBill(file) {
   status.textContent = 'A preparar a imagem...';
   $('billDialog').showModal();
 
-  const timeout = (promise, ms, message) => Promise.race([
-    promise,
-    new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))
-  ]);
+  const timeout = (promise, ms, message, onTimeout) => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      try { onTimeout?.(); } catch {}
+      reject(new Error(message));
+    }, ms);
+    Promise.resolve(promise).then(
+      value => { clearTimeout(timer); resolve(value); },
+      error => { clearTimeout(timer); reject(error); }
+    );
+  });
 
   try {
     let mindeeResult = null;
@@ -1113,11 +1130,15 @@ async function processBill(file) {
       status.textContent = 'A iniciar o leitor alternativo...';
       const canvas = await prepareBill(file);
       status.textContent = 'A ler a fatura. A primeira leitura pode demorar um pouco...';
+      billOcrController?.abort();
+      billOcrController = new AbortController();
       const text = await timeout(
-        readBill(canvas, m => { status.textContent = m; }),
+        readBill(canvas, m => { status.textContent = m; }, billOcrController.signal),
         60000,
-        'O leitor demorou demasiado tempo a responder.'
+        'O leitor demorou demasiado tempo a responder.',
+        () => billOcrController?.abort()
       );
+      billOcrController = null;
       const result = Fatura.parse(text);
       billRows = result.items.map(it => {
         const key = Fatura.norm(it.raw);
@@ -1181,7 +1202,7 @@ async function saveBill() {
 $('billBtn').onclick = () => { $('billFile').value = ''; $('billFile').click(); };
 $('homeScanBtn').onclick = () => { openProduct(); startScan(); };
 $('billFile').onchange = e => { const f = e.target.files[0]; if (f) processBill(f); };
-$('billClose').onclick = () => $('billDialog').close();
+$('billClose').onclick = () => { billOcrController?.abort(); billOcrController = null; $('billDialog').close(); };
 $('billAdd').onclick = () => { billRows.push({on:true, raw:'', auto:'', name:'', qty:1, unit:0, total:0}); drawBillRows(); renderBill(); };
 $('billTotal').oninput = renderBill;
 $('billForm').onsubmit = e => { e.preventDefault(); run(saveBill); };
