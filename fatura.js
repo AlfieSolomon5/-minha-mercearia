@@ -9,8 +9,8 @@
   // Aceita 12,34 / 1234,56 / 1.234,56 sem confundir o ponto dos milhares.
   const price = '((?:\\d{1,3}(?:\\.\\d{3})+|\\d{1,4})[.,]\\d{2})';
   const toNum = s => {
-    let value = String(s).replace(/\\s/g, '');
-    if (/^\\d{1,3}(?:\\.\\d{3})+[.,]\\d{2}$/.test(value)) value = value.replace(/\\./g, '');
+    let value = String(s).trim();
+    if (/^\d{1,3}(?:\.\d{3})+[.,]\d{2}$/.test(value)) value = value.replace(/\./g, '');
     return Number(value.replace(',', '.'));
   };
 
