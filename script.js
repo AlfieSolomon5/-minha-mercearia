@@ -37,6 +37,69 @@ function toast(message, undo) {
   toastTimer = setTimeout(() => box.hidden = true, 5000);
 }
 
+// Avisos automáticos: sincronização, preços e leitura de faturas.
+const appAlerts = new Map();
+const appAlertNotified = new Set();
+let priceFreshnessCheckedAt = 0;
+function renderAppAlerts() {
+  const panel = $('appAlerts');
+  const list = $('appAlertList');
+  if (!panel || !list) return;
+  const items = [...appAlerts.values()];
+  panel.hidden = !items.length;
+  list.replaceChildren(...items.map(item => {
+    const row = el('div',{className:'app-alert-item'});
+    const dot = el('span',{className:'app-alert-dot','aria-hidden':'true'});
+    const copy = el('div');
+    copy.append(el('strong',{textContent:item.title}),el('small',{textContent:item.detail}));
+    row.append(dot,copy);
+    return row;
+  }));
+}
+function clearAppAlert(key) {
+  appAlerts.delete(key);
+  appAlertNotified.delete(key);
+  renderAppAlerts();
+}
+function reportAppAlert(key,title,detail) {
+  const isNew = !appAlerts.has(key);
+  appAlerts.set(key,{title,detail});
+  renderAppAlerts();
+  if (isNew && !appAlertNotified.has(key) && 'Notification' in window && Notification.permission === 'granted') {
+    appAlertNotified.add(key);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistration().then(reg => {
+        reg?.showNotification(title,{body:detail,tag:'mercearia-'+key,icon:'icons/brand-mark.svg',silent:true});
+      }).catch(()=>{});
+    }
+  }
+}
+$('dismissAppAlerts').onclick = () => {
+  appAlerts.clear();
+  appAlertNotified.clear();
+  renderAppAlerts();
+};
+async function checkPriceFreshness(force=false) {
+  if (!force && Date.now()-priceFreshnessCheckedAt < 10*60*1000) return;
+  priceFreshnessCheckedAt = Date.now();
+  try {
+    const data = await q(db.from('promotions').select('source_updated_at')
+      .not('source_updated_at','is',null).order('source_updated_at',{ascending:false}).limit(1));
+    const latest = data?.[0]?.source_updated_at;
+    if (!latest) {
+      reportAppAlert('prices','Não foi possível confirmar a atualização dos preços','O catálogo não disponibilizou uma data de atualização.');
+      return;
+    }
+    const ageHours = (Date.now()-new Date(latest).getTime())/3600000;
+    if (!Number.isFinite(ageHours) || ageHours > 72) {
+      reportAppAlert('prices','Os preços podem estar desatualizados','Última atualização registada: '+new Date(latest).toLocaleString('pt-PT')+'. Confirma os preços na loja.');
+    } else clearAppAlert('prices');
+  } catch (error) {
+    reportAppAlert('prices','Não foi possível verificar os preços',error?.message||'Verifica a ligação e tenta novamente.');
+  }
+}
+
+
 async function q(request) {
   const {data, error} = await request;
   if (error) throw error;
@@ -71,11 +134,14 @@ async function load() {
     lotsFresh = true;
     lastSuccessfulLoadAt = new Date();
     lastLoadError = null;
+    clearAppAlert('sync');
     aliases = Object.fromEntries(names.map(a => [a.original, a.nome]));
     render();
+    checkPriceFreshness().catch(()=>{});
     if (screen === 'historico') await renderHistory();
   } catch (error) {
     lastLoadError = error?.message || 'Erro desconhecido';
+    reportAppAlert('sync','A sincronização falhou',lastLoadError+' Verifica a ligação e tenta atualizar novamente.');
     throw error;
   }
 }
@@ -493,11 +559,11 @@ async function renderPromotions(){
   }
 }
 $('promoSearch').oninput = () => {
-  if(!$('promoSearch').value.trim()) renderPromotions().catch(()=>toast('Não foi possível carregar as promoções.'));
+  if(!$('promoSearch').value.trim()) renderPromotions().catch(e=>{reportAppAlert('prices','A pesquisa de preços falhou',e?.message||'Não foi possível consultar os catálogos.');toast('Não foi possível carregar as promoções.');});
 };
 $('promoSearchForm').onsubmit = event => {
   event.preventDefault();
-  renderPromotions().catch(()=>toast('Não foi possível carregar as promoções.'));
+  renderPromotions().catch(e=>{reportAppAlert('prices','A pesquisa de preços falhou',e?.message||'Não foi possível consultar os catálogos.');toast('Não foi possível carregar as promoções.');});
 };
 
 function openProduct(p) {
@@ -1171,7 +1237,9 @@ async function processBill(file) {
         : 'A imagem foi processada, mas não encontrei linhas de produtos. Podes juntar as linhas manualmente.';
     }
   } catch (e) {
-    status.textContent = 'A leitura automática não terminou: ' + (e?.message || 'erro desconhecido') + ' Podes juntar as linhas manualmente.';
+    const detail=e?.message || 'erro desconhecido';
+    status.textContent = 'A leitura automática não terminou: ' + detail + ' Podes juntar as linhas manualmente.';
+    reportAppAlert('invoice','A leitura da fatura teve um problema',detail+' Podes tentar novamente ou adicionar as linhas manualmente.');
   } finally {
     billOcrController = null;
     $('billSave').disabled = false;
