@@ -1066,7 +1066,8 @@ function normalizeReceiptProductName(value) {
   ];
   for (const [pattern, replacement] of replacements) name = name.replace(pattern, replacement);
   name = name.toLocaleLowerCase('pt-PT').replace(/\s+/g, ' ').replace(/\s+([,.)])/g, '$1').trim();
-  return name.replace(/(^|[\s/-])([\p{L}])/gu, (match, sep, letter) => sep + letter.toLocaleUpperCase('pt-PT'));
+  name = name.replace(/(^|[\s/-])([\p{L}])/gu, (match, sep, letter) => sep + letter.toLocaleUpperCase('pt-PT'));
+  return name.replace(/\b(kg|g|ml|l|un|uni)\b$/i, unit => unit.toLocaleLowerCase('pt-PT'));
 }
 
 let billOcrController = null;
