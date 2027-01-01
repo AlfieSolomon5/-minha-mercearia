@@ -62,8 +62,8 @@ async function load() {
     q(db.from('stock_items').select('*').order('name')),
     q(db.from('shopping_items').select('*').order('created_at')),
     q(db.from('expenses').select('*').order('purchase_date', {ascending:false})),
-    db.from('alias_fatura').select('original,nome').then(r => r.data || []),
-    db.from('stock_lots').select('*').then(r => r.data || [])
+    q(db.from('alias_fatura').select('original,nome')),
+    q(db.from('stock_lots').select('*'))
   ]);
   aliases = Object.fromEntries(names.map(a => [a.original, a.nome]));
   render();
@@ -316,6 +316,9 @@ function addPromotionToShopping(p){
     toast(p.product_name+' adicionado à lista'+(store?' · '+store.name:'')+'.');
   });
 }
+// Cache temporária: os preços só são reutilizados durante 5 minutos.
+const LIVE_PRICE_CACHE_TTL = 5 * 60 * 1000;
+const LIVE_PRICE_CACHE_MAX = 50;
 let livePriceCache = new Map();
 async function renderPromotions(){
   const rawTerm = ($('promoSearch')?.value || '').trim();
@@ -343,8 +346,10 @@ async function renderPromotions(){
   }
 
   const cacheKey = normalizeSearch(rawTerm);
-  let liveData = livePriceCache.get(cacheKey);
+  const cached = livePriceCache.get(cacheKey);
+  let liveData = cached && (Date.now() - cached.fetchedAt) < LIVE_PRICE_CACHE_TTL ? cached.data : null;
   if(!liveData){
+    livePriceCache.delete(cacheKey);
     const {data:{session}} = await db.auth.getSession();
     if(!session?.access_token) throw new Error('A sessão expirou. Entra novamente na aplicação.');
     const response = await fetch(SUPABASE_URL + '/functions/v1/comparar-precos-pesquisa',{
@@ -354,7 +359,8 @@ async function renderPromotions(){
     });
     liveData = await response.json().catch(()=>({}));
     if(!response.ok || !liveData.ok) throw new Error(liveData.error || 'Não foi possível pesquisar os catálogos.');
-    livePriceCache.set(cacheKey,liveData);
+    livePriceCache.set(cacheKey,{data:liveData,fetchedAt:Date.now()});
+    while(livePriceCache.size > LIVE_PRICE_CACHE_MAX) livePriceCache.delete(livePriceCache.keys().next().value);
   }
 
   const searchTokens = queryTokens.filter(t => !['fruta','fruto','fresca','fresco','frescas','frescos'].includes(t));
@@ -1036,8 +1042,8 @@ function normalizeReceiptProductName(value) {
     [/\bg\s*gordo\b/gi, 'Gordo']
   ];
   for (const [pattern, replacement] of replacements) name = name.replace(pattern, replacement);
-  name = name.replace(/\s+/g, ' ').replace(/\s+([,.)])/g, '$1').trim();
-  return name.charAt(0).toLocaleUpperCase('pt-PT') + name.slice(1);
+  name = name.toLocaleLowerCase('pt-PT').replace(/\s+/g, ' ').replace(/\s+([,.)])/g, '$1').trim();
+  return name.replace(/(^|[\s/-])([\p{L}])/gu, (match, sep, letter) => sep + letter.toLocaleUpperCase('pt-PT'));
 }
 
 async function processBill(file) {
