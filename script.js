@@ -13,7 +13,7 @@ const isLow = p => Number(p.quantity) <= Number(p.minimum_quantity || 0);
 const expiring = p => p.expiry_date && Number(p.quantity) > 0 && daysTo(p.expiry_date) <= 7;
 const same = (a, b) => a.trim().toLocaleLowerCase('pt') === b.trim().toLocaleLowerCase('pt');
 
-let stock = [], shopping = [], expenses = [], aliases = {}, lots = [], editLots = [];
+let stock = [], shopping = [], expenses = [], aliases = {}, lots = [], editLots = [], lotsFresh = false;
 let filter = 'Tudo', screen = 'inicio', editing = null, busy = false, barcode = null;
 let billSaveKey = null, billMeta = {supplier:'', date:''};
 let shoppingSaveKey = null;
@@ -58,6 +58,7 @@ function run(action) {
 
 async function load() {
   let names = [];
+  lotsFresh = false;
   [stock, shopping, expenses, names, lots] = await Promise.all([
     q(db.from('stock_items').select('*').order('name')),
     q(db.from('shopping_items').select('*').order('created_at')),
@@ -65,6 +66,7 @@ async function load() {
     q(db.from('alias_fatura').select('original,nome')),
     q(db.from('stock_lots').select('*'))
   ]);
+  lotsFresh = true;
   aliases = Object.fromEntries(names.map(a => [a.original, a.nome]));
   render();
   if (screen === 'historico') await renderHistory();
@@ -491,6 +493,7 @@ $('promoSearchForm').onsubmit = event => {
 };
 
 function openProduct(p) {
+  if (!lotsFresh) { toast('Não foi possível confirmar as validades. Atualiza a aplicação antes de editar produtos.'); return; }
   editing = p || null;
   setBarcode(p ? p.barcode : null);
   $('productForm').reset();
@@ -512,6 +515,7 @@ function openProduct(p) {
 }
 
 async function saveProduct() {
+  if (!lotsFresh) throw new Error('Não foi possível confirmar as validades atuais. Tenta novamente antes de guardar.');
   const item = {
     name:$('pName').value.trim(), quantity:round($('pQty').value), location:$('pPlace').value,
     expiry_date:$('pExpiry').value || null, purchase_price:Number($('pPrice').value || 0),
