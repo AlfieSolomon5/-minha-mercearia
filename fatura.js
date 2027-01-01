@@ -6,8 +6,13 @@
 
   // Linhas que nunca são produtos.
   const IGNORE = /\b(saco (plastico|reutilizavel|papel|de caixa)|total|subtotal|troco|iva|nif|contribuinte|multibanco|numerario|cartao|desconto|poupanca|cupao|cupoes|pagamento|entregue|artigos|fatura|simplificada|data|hora|atcud|visa|mbway|dinheiro|resumo|incidencia|taxa|obrigado|loja|telefone|tel|cliente|pontos|vale|arredondamento|lidl plus|operador|caixa|terminal|referencia|original|duplicado|processado|software|certificado|www|pt\d)\b/;
-  const price = '(\\d{1,4}[.,]\\d{2})';
-  const toNum = s => parseFloat(String(s).replace(',', '.'));
+  // Aceita 12,34 / 1234,56 / 1.234,56 sem confundir o ponto dos milhares.
+  const price = '((?:\\d{1,3}(?:\\.\\d{3})+|\\d{1,4})[.,]\\d{2})';
+  const toNum = s => {
+    let value = String(s).replace(/\\s/g, '');
+    if (/^\\d{1,3}(?:\\.\\d{3})+[.,]\\d{2}$/.test(value)) value = value.replace(/\\./g, '');
+    return Number(value.replace(',', '.'));
+  };
 
   // Depois do preço pode vir lixo da leitura (pontos, dois pontos) e o código do IVA (A, B, 1, 23%).
   const ITEM = new RegExp('^(.*?[A-Za-z\\u00C0-\\u00FF].*?)\\s+' + price + '[\\s.,:;\'"|!*]*(?:[A-Za-z\\u00C0-\\u00FF]|\\d{1,2}\\s*%?)?[\\s.,:;\'"|!*]*$');
