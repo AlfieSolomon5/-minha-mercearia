@@ -14,6 +14,7 @@ const expiring = p => p.expiry_date && Number(p.quantity) > 0 && daysTo(p.expiry
 const same = (a, b) => a.trim().toLocaleLowerCase('pt') === b.trim().toLocaleLowerCase('pt');
 
 let stock = [], shopping = [], expenses = [], aliases = {}, lots = [], editLots = [], lotsFresh = false;
+let lastSuccessfulLoadAt = null, lastLoadError = null;
 let filter = 'Tudo', screen = 'inicio', editing = null, busy = false, barcode = null;
 let billSaveKey = null, billMeta = {supplier:'', date:''};
 let shoppingSaveKey = null;
@@ -59,17 +60,24 @@ function run(action) {
 async function load() {
   let names = [];
   lotsFresh = false;
-  [stock, shopping, expenses, names, lots] = await Promise.all([
-    q(db.from('stock_items').select('*').order('name')),
-    q(db.from('shopping_items').select('*').order('created_at')),
-    q(db.from('expenses').select('*').order('purchase_date', {ascending:false})),
-    q(db.from('alias_fatura').select('original,nome')),
-    q(db.from('stock_lots').select('*'))
-  ]);
-  lotsFresh = true;
-  aliases = Object.fromEntries(names.map(a => [a.original, a.nome]));
-  render();
-  if (screen === 'historico') await renderHistory();
+  try {
+    [stock, shopping, expenses, names, lots] = await Promise.all([
+      q(db.from('stock_items').select('*').order('name')),
+      q(db.from('shopping_items').select('*').order('created_at')),
+      q(db.from('expenses').select('*').order('purchase_date', {ascending:false})),
+      q(db.from('alias_fatura').select('original,nome')),
+      q(db.from('stock_lots').select('*'))
+    ]);
+    lotsFresh = true;
+    lastSuccessfulLoadAt = new Date();
+    lastLoadError = null;
+    aliases = Object.fromEntries(names.map(a => [a.original, a.nome]));
+    render();
+    if (screen === 'historico') await renderHistory();
+  } catch (error) {
+    lastLoadError = error?.message || 'Erro desconhecido';
+    throw error;
+  }
 }
 
 const movement = (id, name, type, quantity) =>
@@ -1244,6 +1252,89 @@ $('loginForm').onsubmit = async e => {
   if (error) $('loginError').textContent = 'Email ou palavra-passe incorretos, ou sem ligação.';
   else { document.activeElement?.blur(); enter(data.session); }
 };
+
+$('statusBtn').onclick = async () => {
+  $('statusDialog').showModal();
+  await runDiagnostics();
+};
+$('statusRefresh').onclick = runDiagnostics;
+
+function statusRow(title, detail, state='ok', label='OK') {
+  const row = el('div', {className:'status-row'});
+  const copy = el('div');
+  copy.append(el('strong',{textContent:title}),el('small',{textContent:detail}));
+  row.append(copy,el('span',{className:'status-pill'+(state==='warn'?' warn':state==='bad'?' bad':''),textContent:label}));
+  return row;
+}
+async function runDiagnostics() {
+  const target=$('statusResults');
+  const button=$('statusRefresh');
+  button.disabled=true;
+  button.textContent='A verificar…';
+  target.replaceChildren(el('p',{className:'empty',textContent:'A verificar a ligação e os serviços…'}));
+  const rows=[];
+  try {
+    const {data:{user},error}=await db.auth.getUser();
+    if(error) throw error;
+    if(!user) throw new Error('Sessão não encontrada');
+    rows.push(statusRow('Conta e ligação','Sessão autenticada e servidor Supabase acessível.','ok','Ligado'));
+    const {data:member,error:memberError}=await db.from('membros_familia').select('user_id').eq('user_id',user.id).maybeSingle();
+    if(memberError) rows.push(statusRow('Acesso familiar',memberError.message,'bad','Erro'));
+    else if(member) rows.push(statusRow('Acesso familiar','Conta associada à família.','ok','Ativo'));
+    else rows.push(statusRow('Acesso familiar','Não foi encontrada associação familiar.','warn','Verificar'));
+  } catch(error) {
+    rows.push(statusRow('Conta e ligação',error.message||'Não foi possível contactar o servidor.','bad','Falhou'));
+  }
+  if(lastSuccessfulLoadAt) {
+    rows.push(statusRow('Última sincronização',lastSuccessfulLoadAt.toLocaleString('pt-PT'),lastLoadError?'warn':'ok',lastLoadError?'Atenção':'Atualizado'));
+  } else {
+    rows.push(statusRow('Sincronização',lastLoadError||'Ainda não foi concluída uma leitura nesta sessão.','warn','Sem confirmação'));
+  }
+  try {
+    const checks=await Promise.all([
+      db.from('stock_items').select('id',{count:'exact',head:true}),
+      db.from('shopping_items').select('id',{count:'exact',head:true}),
+      db.from('expenses').select('id',{count:'exact',head:true}),
+      db.from('stock_lots').select('id',{count:'exact',head:true})
+    ]);
+    const failed=checks.find(x=>x.error);
+    if(failed) throw failed.error;
+    rows.push(statusRow('Dados principais','Despensa, lista, despesas e validades acessíveis.','ok','Acessíveis'));
+  } catch(error) {
+    rows.push(statusRow('Dados principais',error.message||'Não foi possível ler todas as tabelas.','bad','Erro'));
+  }
+  try {
+    const {data,error}=await db.from('promotions').select('source_updated_at').not('source_updated_at','is',null).order('source_updated_at',{ascending:false}).limit(1);
+    if(error) throw error;
+    const latest=data?.[0]?.source_updated_at;
+    if(!latest) rows.push(statusRow('Catálogo de preços','Ainda não há data de atualização disponível.','warn','Sem data'));
+    else {
+      const age=(Date.now()-new Date(latest).getTime())/3600000;
+      const detail='Última atualização registada: '+new Date(latest).toLocaleString('pt-PT');
+      rows.push(statusRow('Catálogo de preços',detail,age>72?'warn':'ok',age>72?'Desatualizado':'Com dados recentes'));
+    }
+  } catch(error) {
+    rows.push(statusRow('Catálogo de preços',error.message||'Não foi possível consultar os preços.','bad','Erro'));
+  }
+  try {
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) {
+      rows.push(statusRow('Notificações','Este navegador não disponibiliza notificações push.','warn','Indisponível'));
+    } else {
+      const permission=Notification.permission;
+      const registration=await navigator.serviceWorker.getRegistration();
+      const subscription=registration?await registration.pushManager.getSubscription():null;
+      if(subscription&&permission==='granted') rows.push(statusRow('Notificações','Subscrição configurada neste dispositivo. A entrega não é testada aqui.','ok','Configuradas'));
+      else if(permission==='denied') rows.push(statusRow('Notificações','Permissão recusada nas definições do dispositivo.','bad','Bloqueadas'));
+      else rows.push(statusRow('Notificações','Ainda não estão ativas neste dispositivo.','warn','Inativas'));
+    }
+  } catch(error) {
+    rows.push(statusRow('Notificações',error.message||'Não foi possível verificar o dispositivo.','warn','Verificar'));
+  }
+  target.replaceChildren(...rows);
+  button.disabled=false;
+  button.textContent='Verificar novamente';
+}
+
 $('accountBtn').onclick = () => $('accountDialog').showModal();
 $('logout').onclick = async () => { await db.auth.signOut(); location.reload(); };
 
