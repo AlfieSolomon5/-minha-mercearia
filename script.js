@@ -1346,17 +1346,20 @@ window.addEventListener('scroll', () => {
 }, {passive:true});
 
 
-// ---------- Cópia de segurança: descarregar todos os dados ----------
+// ---------- Cópia de segurança: exportar e restaurar sem apagar dados ----------
 $('exportBtn').onclick = async () => {
   try {
+    const {data:{user},error} = await db.auth.getUser();
+    if (error) throw error;
+    if (!user) throw new Error('A sessão expirou. Entra novamente.');
     const tables = ['stock_items', 'stock_lots', 'shopping_items', 'expenses', 'stock_movements', 'alias_fatura'];
-    const result = {guardado_em:new Date().toISOString()};
+    const result = {schema_version:'1', exported_by:user.id, guardado_em:new Date().toISOString()};
     for (const t of tables) result[t] = await q(db.from(t).select('*'));
     const text = JSON.stringify(result, null, 2);
     const name = 'minha-mercearia-' + todayISO() + '.json';
     const file = new File([text], name, {type:'application/json'});
     if (navigator.canShare && navigator.canShare({files:[file]})) {
-      try { await navigator.share({files:[file], title:'Cópia de segurança'}); toast('Cópia de segurança pronta.'); return; }
+      try { await navigator.share({files:[file], title:'Cópia de segurança da Minha Mercearia'}); toast('Cópia de segurança pronta.'); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
     const url = URL.createObjectURL(file);
@@ -1365,4 +1368,39 @@ $('exportBtn').onclick = async () => {
     setTimeout(() => URL.revokeObjectURL(url), 10000);
     toast('Cópia de segurança descarregada.');
   } catch (e) { toast('Não foi possível exportar: ' + e.message); }
+};
+
+$('restoreBtn').onclick = () => $('restoreFile').click();
+$('restoreFile').onchange = async event => {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    if (file.size > 15 * 1024 * 1024) throw new Error('O ficheiro excede o limite de 15 MB.');
+    const backup = JSON.parse(await file.text());
+    const tables = ['stock_items','stock_lots','shopping_items','expenses','stock_movements','alias_fatura'];
+    if (!backup || backup.schema_version !== '1' || tables.some(t => !Array.isArray(backup[t]))) {
+      throw new Error('Este ficheiro não é uma cópia válida da Minha Mercearia.');
+    }
+    const total = tables.reduce((sum,t) => sum + backup[t].length, 0);
+    if (!total) throw new Error('A cópia não contém dados para recuperar.');
+    const accepted = window.confirm(
+      'Encontrados ' + total + ' registos em ' + file.name + '.\n\n' +
+      'A recuperação vai JUNTAR os dados em falta. Não apaga nem substitui os dados atuais. ' +
+      'Os registos que já existirem serão ignorados para evitar duplicados.\n\n' +
+      'Queres continuar?'
+    );
+    if (!accepted) return;
+    const result = await q(db.rpc('restore_merceria_backup', {p_backup:backup}));
+    await load();
+    const labels = [
+      ['stock_items','produtos'],['stock_lots','lotes'],['shopping_items','artigos da lista'],
+      ['expenses','despesas'],['stock_movements','movimentos'],['alias_fatura','designações aprendidas']
+    ];
+    const summary = labels.filter(([key]) => Number(result?.[key]) > 0)
+      .map(([key,label]) => result[key] + ' ' + label).join(', ');
+    toast('Recuperação concluída: ' + (summary || 'não havia dados novos para juntar') + '.');
+  } catch (e) {
+    toast('Não foi possível restaurar a cópia: ' + e.message);
+  }
 };
