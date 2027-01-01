@@ -983,17 +983,28 @@ async function readBill(canvas, progress, signal) {
   if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
   checkCancelled();
   const logger = m => { if (m.status === 'recognizing text') progress('A ler a fatura... ' + Math.round(m.progress * 100) + '%'); };
-  let worker;
+  let worker, terminated = false;
+  const terminate = async () => {
+    if (worker && !terminated) {
+      terminated = true;
+      await worker.terminate();
+    }
+  };
+  const onAbort = () => { terminate().catch(() => {}); };
   try { worker = await Tesseract.createWorker('por', 1, {logger, langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/por/4.0.0_best_int'}); }
   catch (e) { checkCancelled(); worker = await Tesseract.createWorker('por', 1, {logger}); }
   try {
+    signal?.addEventListener('abort', onAbort, {once:true});
     checkCancelled();
     await worker.setParameters({tessedit_pageseg_mode:'6', preserve_interword_spaces:'1'});
     checkCancelled();
     const result = await worker.recognize(canvas);
     checkCancelled();
     return result.data.text;
-  } finally { await worker.terminate(); }
+  } finally {
+    signal?.removeEventListener('abort', onAbort);
+    await terminate();
+  }
 }
 
 function renderBill() {
@@ -1153,6 +1164,7 @@ async function processBill(file) {
   } catch (e) {
     status.textContent = 'A leitura automática não terminou: ' + (e?.message || 'erro desconhecido') + ' Podes juntar as linhas manualmente.';
   } finally {
+    billOcrController = null;
     $('billSave').disabled = false;
     drawBillRows();
     renderBill();
