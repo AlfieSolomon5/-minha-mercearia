@@ -676,9 +676,10 @@ function stopScan() {
 
 function loadZXing() {
   if (window.ZXing) return Promise.resolve();
-  return new Promise((ok, fail) => {
-    document.head.append(el('script', {src:'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js', onload:ok, onerror:() => fail(new Error('biblioteca'))}));
-  });
+  return loadScript('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js')
+    .then(() => {
+      if (!window.ZXing) throw new Error('biblioteca');
+    });
 }
 
 async function startScan() {
@@ -1020,10 +1021,25 @@ function listen() {
 // ---------- Fatura: ler por foto (leitor de texto gratuito, a correr no telemóvel) ----------
 let billRows = [];
 
+// Partilha o carregamento de cada biblioteca: evita pedidos duplicados quando
+// duas operações começam antes de o primeiro script terminar de carregar.
+const scriptLoads = new Map();
 function loadScript(src) {
-  return new Promise((ok, fail) => {
-    document.head.append(el('script', {src, onload:ok, onerror:() => fail(new Error('Não consegui carregar o leitor de texto.'))}));
+  if (scriptLoads.has(src)) return scriptLoads.get(src);
+  const loading = new Promise((ok, fail) => {
+    const script = el('script', {
+      src,
+      onload:ok,
+      onerror:() => {
+        scriptLoads.delete(src);
+        fail(new Error('Não consegui carregar uma biblioteca necessária.'));
+      }
+    });
+    script.async = true;
+    document.head.append(script);
   });
+  scriptLoads.set(src, loading);
+  return loading;
 }
 
 // Prepara a foto: tamanho certo, tons de cinzento e mais contraste (ajuda muito em papel térmico).
