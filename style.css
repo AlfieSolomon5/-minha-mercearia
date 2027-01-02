@@ -1835,3 +1835,16 @@ body{width:100%;min-width:0;overflow-x:hidden}
 .app-alert-dot{flex:0 0 8px;width:8px;height:8px;border-radius:50%;margin-top:5px;background:#b17b35}
 .app-alert-item strong{display:block;color:var(--forest);font-size:.82rem}
 .app-alert-item small{display:block;color:#716b5f;font-size:.74rem;margin-top:2px}
+
+
+/* Histórico de alertas operacionais */
+.alert-history-list{display:flex;flex-direction:column;gap:9px;margin:6px 0 14px;max-height:min(52vh,520px);overflow:auto}
+.alert-history-row{padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:#fffefa}
+.alert-history-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.alert-history-top strong{color:var(--forest);font-size:.86rem;line-height:1.35}
+.alert-history-row p{margin:7px 0;color:#6f6a60;font-size:.78rem;line-height:1.45}
+.alert-history-row>small{color:var(--muted);font-size:.7rem}
+.alert-history-type{flex:0 0 auto;padding:4px 8px;border-radius:20px;font-size:.66rem;font-weight:700;background:#f7efdf;color:#8a6427}
+.alert-history-type.reminder{background:#edf0e9;color:#526b52}
+.alert-history-type.resolved{background:#e8efe8;color:#3f704b}
+#alertHistoryDialog .btn{width:100%;min-height:48px;border-radius:13px}
