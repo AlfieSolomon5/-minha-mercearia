@@ -2227,3 +2227,121 @@ body{
   #inicio .qa,
   #inicio .home-expense-card{transition:none}
 }
+
+
+/* DESPENSA — LEITURA DO INVENTÁRIO E CONTROLO DE QUANTIDADES */
+#despensa .stock-list{
+  display:flex;
+  flex-direction:column;
+  gap:0;
+}
+#despensa .stock-list>.item{
+  position:relative;
+  border-bottom:1px solid rgba(218,213,203,.72);
+  transition:background .18s ease,border-color .18s ease;
+}
+#despensa .stock-list>.item:first-child{
+  border-top:1px solid rgba(218,213,203,.72);
+}
+#despensa .stock-list>.item .info{
+  min-width:0;
+  padding:5px 4px;
+  border-radius:11px;
+  text-align:left;
+}
+#despensa .stock-list>.item .info strong{
+  display:block;
+  overflow-wrap:anywhere;
+}
+#despensa .stock-list>.item .info small{
+  display:block;
+  overflow-wrap:anywhere;
+}
+#despensa .stock-list>.item .qty{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:34px;
+  min-height:32px;
+  padding:0 6px;
+  border:1px solid #E8E3D9;
+  border-radius:10px;
+  background:#F8F6F1;
+  color:#344536;
+  font-size:.88rem;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+#despensa .stock-list>.item .round{
+  flex:0 0 auto;
+  transition:background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease;
+}
+#despensa .stock-list>.item .round:active{
+  transform:scale(.94);
+}
+#despensa .stock-list>.item .round.fill{
+  box-shadow:0 2px 5px rgba(38,61,49,.12);
+}
+#despensa .stock-list>.item .info:focus-visible,
+#despensa .stock-list>.item .round:focus-visible{
+  outline:3px solid rgba(74,124,89,.24);
+  outline-offset:2px;
+}
+#despensa .stock-list>.empty{
+  margin:0;
+  border:1px dashed #D9D2C5;
+  border-radius:18px;
+  background:rgba(255,254,251,.72);
+  color:#777166;
+  text-align:center;
+}
+#despensa .stock-summary{
+  border:1px solid rgba(38,61,49,.08);
+  box-shadow:0 5px 16px rgba(38,61,49,.06);
+}
+#despensa .stock-summary>strong{
+  letter-spacing:-.025em;
+}
+#despensa .stock-history-link{
+  justify-content:flex-start;
+  align-self:flex-start;
+  color:#536B54;
+  font-weight:600;
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  #despensa .stock-list>.item:hover{
+    background:rgba(248,246,241,.72);
+  }
+  #despensa .stock-list>.item .round:hover{
+    transform:translateY(-1px);
+  }
+}
+@media(max-width:600px){
+  #despensa .stock-list>.item{
+    min-height:82px;
+    padding:11px 2px;
+    gap:6px;
+  }
+  #despensa .stock-list>.item .info{
+    padding:4px 2px;
+  }
+  #despensa .stock-list>.item .info strong{
+    font-size:.98rem;
+  }
+  #despensa .stock-list>.item .info small{
+    font-size:.7rem;
+    line-height:1.45;
+  }
+  #despensa .stock-list>.item .qty{
+    min-width:27px;
+    min-height:30px;
+    padding:0 4px;
+    font-size:.82rem;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #despensa .stock-list>.item,
+  #despensa .stock-list>.item .round{
+    transition:none;
+  }
+}
