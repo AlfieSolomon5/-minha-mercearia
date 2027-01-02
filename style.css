@@ -2042,3 +2042,115 @@ body{
   }
 }
 
+/* DESPENSA — PESQUISA E FILTROS MAIS CLAROS */
+#despensa .stock-tools{
+  gap:15px;
+  padding:clamp(15px,2.5vw,20px);
+  background:linear-gradient(145deg,rgba(255,254,251,.94),rgba(247,245,240,.78));
+}
+#despensa .stock-search{
+  width:100%;
+  min-width:0;
+}
+#despensa .stock-search>span{
+  left:18px;
+  z-index:1;
+  color:#777D70;
+  font-size:1.8rem;
+}
+#despensa .stock-search input{
+  box-sizing:border-box;
+  width:100%;
+  min-height:56px;
+  padding:0 48px 0 54px;
+  border:1px solid #E5E0D6;
+  border-radius:16px;
+  background:#FFFEFB;
+  color:var(--ink);
+  font-size:16px;
+  box-shadow:0 2px 8px rgba(39,35,27,.025);
+  transition:border-color .2s ease,background .2s ease,box-shadow .2s ease;
+}
+#despensa .stock-search input:focus{
+  border-color:#82947D;
+  background:#fff;
+  outline:0;
+  box-shadow:0 0 0 4px rgba(74,124,89,.11);
+}
+#despensa .stock-search input::placeholder{color:#969186;opacity:1}
+#despensa .stock-filters{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  padding:2px 1px;
+}
+#despensa .stock-filters::before{
+  content:"Filtrar por local";
+  flex:0 0 100%;
+  margin:0 1px 2px;
+  color:#77736A;
+  font-size:.72rem;
+  font-weight:650;
+  letter-spacing:.025em;
+}
+#despensa .stock-filters button{
+  min-height:41px;
+  padding:0 16px;
+  border:1px solid #E3DED4;
+  border-radius:999px;
+  background:#FFFEFB;
+  color:#69665D;
+  font-size:.78rem;
+  font-weight:650;
+  transition:background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease;
+}
+#despensa .stock-filters button.on{
+  border-color:#263D31;
+  background:#263D31;
+  color:#FFFEFB;
+  box-shadow:0 3px 9px rgba(38,61,49,.16);
+}
+#despensa .stock-filters button:focus-visible{
+  outline:3px solid rgba(74,124,89,.22);
+  outline-offset:2px;
+}
+#despensa .stock-list-heading{
+  padding-top:2px;
+}
+#despensa .stock-list-heading span:first-child{
+  display:flex;
+  align-items:center;
+  gap:9px;
+}
+#despensa .stock-list .item .info:focus-visible,
+#despensa .stock-list .item .round:focus-visible{
+  outline:3px solid rgba(74,124,89,.22);
+  outline-offset:2px;
+}
+@media(max-width:600px){
+  #despensa .stock-tools{gap:13px;padding:14px}
+  #despensa .stock-filters{
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    overflow-y:hidden;
+    margin:0 -2px;
+    padding:3px 2px 7px;
+    scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
+  }
+  #despensa .stock-filters::-webkit-scrollbar{display:none}
+  #despensa .stock-filters::before{margin-bottom:1px}
+  #despensa .stock-filters button{
+    flex:0 0 auto;
+    min-height:42px;
+    padding:0 15px;
+    font-size:.76rem;
+  }
+  #despensa .stock-search input{min-height:54px}
+}
+@media(prefers-reduced-motion:reduce){
+  #despensa .stock-search input,
+  #despensa .stock-filters button{transition:none}
+}
+
