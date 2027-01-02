@@ -2536,3 +2536,141 @@ body{
 @media(prefers-reduced-motion:reduce){
   #lista .shopping-list>.item{transition:none}
 }
+
+
+/* DESPESAS — LEITURA FINANCEIRA E HIERARQUIA DOS REGISTOS */
+#despesas .expenses-total-panel{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  border:1px solid rgba(217,196,154,.16);
+  box-shadow:0 12px 30px rgba(29,51,41,.10);
+}
+#despesas .expenses-total-top{
+  align-items:center;
+}
+#despesas .expenses-period{
+  padding:7px 10px;
+  border:1px solid rgba(252,251,249,.16);
+  border-radius:999px;
+  background:rgba(252,251,249,.07);
+  white-space:nowrap;
+}
+#despesas .expenses-total-panel>strong{
+  width:max-content;
+  max-width:100%;
+  padding-bottom:7px;
+  border-bottom:1px solid rgba(217,196,154,.28);
+}
+#despesas .expenses-total-panel>p{
+  max-width:360px;
+  line-height:1.55;
+}
+#despesas .expenses-chart{
+  gap:19px;
+  padding:21px 5px 8px;
+}
+#despesas .expenses-chart>div{
+  gap:9px;
+}
+#despesas .expenses-chart .between span{
+  min-width:0;
+  overflow-wrap:anywhere;
+  color:#55584F;
+  font-size:.84rem;
+}
+#despesas .expenses-chart .between strong{
+  padding-left:8px;
+  color:#303B31;
+  font-size:.86rem;
+  font-variant-numeric:tabular-nums;
+}
+#despesas .expenses-chart .bar{
+  height:11px;
+  border:1px solid rgba(38,61,49,.04);
+  border-radius:99px;
+  background:#ECE9E1;
+  box-shadow:inset 0 1px 2px rgba(38,45,36,.04);
+}
+#despesas .expenses-chart .bar::before{
+  display:none;
+}
+#despesas .expenses-list{
+  margin-top:2px;
+}
+#despesas .expenses-list>.item{
+  min-height:82px;
+  padding:14px 5px;
+  gap:13px;
+}
+#despesas .expenses-list>.item .info{
+  gap:5px;
+}
+#despesas .expenses-list>.item .info strong{
+  font-size:1.04rem;
+  line-height:1.3;
+}
+#despesas .expenses-list>.item .info small{
+  color:#898479;
+  font-size:.72rem;
+}
+#despesas .expenses-list>.item>strong{
+  padding:7px 9px;
+  border:1px solid #E8E2D8;
+  border-radius:11px;
+  background:#F7F5F0;
+  color:#354638;
+  font-size:.86rem;
+}
+#despesas .expenses-list>.item .close{
+  width:36px;
+  height:36px;
+  min-width:36px;
+  min-height:44px;
+  border-radius:12px;
+}
+#despesas .expenses-list>.empty{
+  margin-top:8px;
+  border:1px dashed #D9D2C5;
+  border-radius:17px;
+  background:rgba(255,254,251,.65);
+  text-align:center;
+}
+@media(max-width:600px){
+  #despesas .expenses-total-panel{
+    min-height:160px;
+  }
+  #despesas .expenses-total-panel>strong{
+    font-size:clamp(2.15rem,10vw,2.7rem);
+  }
+  #despesas .expenses-chart{
+    gap:16px;
+    padding:17px 2px 6px;
+  }
+  #despesas .expenses-chart .between span{
+    font-size:.78rem;
+  }
+  #despesas .expenses-chart .between strong{
+    font-size:.8rem;
+  }
+  #despesas .expenses-list>.item{
+    min-height:76px;
+    gap:8px;
+    padding:12px 2px;
+  }
+  #despesas .expenses-list>.item .info strong{
+    font-size:.96rem;
+  }
+  #despesas .expenses-list>.item>strong{
+    padding:6px 7px;
+    font-size:.78rem;
+  }
+  #despesas .expenses-list>.item .close{
+    width:34px;
+    min-width:34px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #despesas .expenses-list>.item,
+  #despesas .expenses-list>.item .close{transition:none}
+}
