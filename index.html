@@ -259,6 +259,7 @@
   <p class="account-intro">Gere o acesso da família e as preferências da aplicação.</p>
   <div class="account-actions">
     <button class="account-action" id="statusBtn" type="button"><span class="account-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 13h4l2-7 4 12 2-5h4"/><path d="M3 3h18v18H3z"/></svg></span><span><strong>Estado da aplicação</strong><small>Sincronização, preços e notificações</small></span><span class="account-chevron" aria-hidden="true">›</span></button>
+    <button class="account-action" id="alertHistoryBtn" type="button"><span class="account-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/><circle cx="18" cy="18" r="3"/></svg></span><span><strong>Histórico de alertas</strong><small>Falhas, avisos e recuperações dos preços</small></span><span class="account-chevron" aria-hidden="true">›</span></button>
     <button class="account-action" id="inviteBtn" type="button"><span class="account-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-2.8 2.4-4.3 5.5-4.3 1.3 0 2.4.3 3.2.9M17 8v6m-3-3h6"/></svg></span><span><strong>Convidar familiar</strong><small>Partilhar o acesso à despensa</small></span><span class="account-chevron" aria-hidden="true">›</span></button>
     <button class="account-action" id="pushBtn" type="button" hidden><span class="account-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-2.5 7-2.5 9h17C20.5 16 18 16 18 9ZM10 21h4"/></svg></span><span><strong>Avisos de validade</strong><small>Gerir notificações neste dispositivo</small></span><span class="account-chevron" aria-hidden="true">›</span></button>
     <button class="account-action" id="exportBtn" type="button"><span class="account-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg></span><span><strong>Exportar dados</strong><small>Guardar uma cópia de segurança</small></span><span class="account-chevron" aria-hidden="true">›</span></button>
@@ -273,6 +274,14 @@
   <div id="statusResults" class="status-results"><p class="empty">A preparar verificações…</p></div>
   <button type="button" class="btn dark" id="statusRefresh">Verificar novamente</button>
   <p class="status-note">A monitorização em segundo plano verifica de hora a hora as fontes de preços (ALDI, Continente, Lidl e Pingo Doce) e envia alertas quando deteta falhas ou dados com mais de 36 horas. A entrega depende de notificações autorizadas e de uma subscrição válida. A sincronização do telemóvel e a leitura de faturas só podem ser avaliadas quando utilizas a aplicação.</p>
+</dialog>
+
+<dialog id="alertHistoryDialog" class="account-dialog">
+  <div class="between"><div><span class="section-kicker">Registo operacional</span><h2>Histórico de alertas</h2></div><button type="button" class="close" aria-label="Fechar">×</button></div>
+  <p class="account-intro">Acompanhe as falhas detetadas nas fontes de preços, os lembretes enviados e a recuperação dos serviços.</p>
+  <div id="alertHistoryList" class="alert-history-list"><p class="empty">A carregar histórico…</p></div>
+  <button type="button" class="btn dark" id="alertHistoryRefresh">Atualizar histórico</button>
+  <p class="status-note">O histórico em segundo plano regista as fontes ALDI, Continente, Lidl e Pingo Doce. Os erros de sincronização e de leitura de faturas são registados apenas enquanto utiliza a aplicação.</p>
 </dialog>
 
 <dialog id="inviteDialog">
