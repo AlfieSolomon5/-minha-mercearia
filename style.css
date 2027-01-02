@@ -2437,3 +2437,102 @@ body{
 @media(prefers-reduced-motion:reduce){
   #despensa .stock-list>.item .round{transition:none}
 }
+
+
+/* LISTA DE COMPRAS — HIERARQUIA DOS PRODUTOS E ESTADOS */
+#lista .shopping-list>.item{
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr) auto 36px;
+  align-items:center;
+  gap:11px;
+  padding:13px 7px;
+}
+#lista .shopping-list>.item .tick{
+  width:42px;
+  height:42px;
+  min-width:42px;
+  min-height:44px;
+  display:grid;
+  place-items:center;
+  border:1px solid #C9C4B9;
+  background:#FFFEFB;
+  color:#FFFEFB;
+  font-size:.9rem;
+  font-weight:700;
+}
+#lista .shopping-list>.item .tick[aria-pressed="true"]{
+  border-color:#55785C;
+  background:#55785C;
+  color:#fff;
+}
+#lista .shopping-list>.item .info{
+  min-width:0;
+  width:100%;
+  min-height:48px;
+  padding:4px 2px;
+  text-align:left;
+}
+#lista .shopping-list>.item .info strong{
+  display:block;
+  overflow-wrap:anywhere;
+  font-size:1.04rem;
+  line-height:1.25;
+}
+#lista .shopping-list>.item .info small{
+  display:block;
+  margin-top:3px;
+  line-height:1.45;
+}
+#lista .shopping-list>.item>span{
+  min-width:48px;
+  padding:7px 9px;
+  border:1px solid #E6E0D5;
+  border-radius:11px;
+  background:#F4F1EA;
+  color:#435344;
+  font-size:.78rem;
+  font-variant-numeric:tabular-nums;
+  text-align:center;
+}
+#lista .shopping-list>.item .close{
+  width:36px;
+  height:36px;
+  min-width:36px;
+  min-height:44px;
+  border-radius:12px;
+  background:transparent;
+  color:#8D877D;
+  font-size:1.15rem;
+}
+#lista .shopping-list>.item.done{
+  background:rgba(236,231,220,.28);
+}
+#lista .shopping-list>.item.done .info small{
+  color:#929087;
+}
+@media(max-width:600px){
+  #lista .shopping-list>.item{
+    grid-template-columns:40px minmax(0,1fr) auto 34px;
+    gap:7px;
+    padding:11px 2px;
+  }
+  #lista .shopping-list>.item .tick{
+    width:40px;
+    min-width:40px;
+  }
+  #lista .shopping-list>.item .info strong{
+    font-size:.96rem;
+  }
+  #lista .shopping-list>.item>span{
+    min-width:42px;
+    padding:6px 6px;
+    font-size:.73rem;
+  }
+  #lista .shopping-list>.item .close{
+    width:34px;
+    min-width:34px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #lista .shopping-list>.item{transition:none}
+}
