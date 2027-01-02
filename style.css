@@ -188,7 +188,7 @@ summary{min-height:48px;color:#4A7C59;font-weight:600}
 #movementList .item>span{color:#4A7C59;font-size:.84rem;font-weight:600}
 
 @media(min-width:760px){
-  main{padding-top:58px}
+  
   #inicio{display:grid;grid-template-columns:1.1fr .9fr;gap:20px 24px;align-items:start}
   #inicio .hero{grid-column:1/-1;min-height:320px;padding:46px}
   #inicio>h2:first-of-type,#inicio>h2:nth-of-type(2){grid-column:1/-1}
@@ -203,7 +203,7 @@ summary{min-height:48px;color:#4A7C59;font-weight:600}
   #toast{bottom:100px}
 }
 @media(max-width:520px){
-  main{width:calc(100% - 32px);padding:20px 0 140px}
+  
   .hero{min-height:230px;padding:25px;border-radius:25px}
   .screen{gap:17px}
   .screen>h1{font-size:2.5rem}
@@ -436,7 +436,7 @@ dialog form{gap:18px}
 #login p{line-height:1.7}
 #login .btn{margin-top:5px}
 @media(min-width:760px){
-  main{padding-bottom:170px}
+  
   #inicio{gap:22px 28px}
   #inicio .hero{min-height:370px;padding:52px}
   #inicio>.alert{min-height:112px}
@@ -444,7 +444,7 @@ dialog form{gap:18px}
   .screen{gap:27px}
 }
 @media(max-width:520px){
-  main{padding-top:20px}
+  
   .hero{min-height:260px;padding:27px 24px;border-radius:26px}
   .hero h1{font-size:2.85rem}
   .hero p{font-size:.9rem}
@@ -831,7 +831,7 @@ dialog .chips.quick button:active{border-color:#8A9B82;background:#EDF1EA;color:
    Corrige a grelha herdada do ecrã inicial sem alterar JS.
 ========================================================= */
 @media(min-width:761px){
-  main{width:100%;max-width:1080px;margin:0 auto;padding:48px 32px 190px}
+  
   #inicio.home-screen{display:flex;flex-direction:column;align-items:stretch;gap:26px}
   #inicio.home-screen>.hero{width:100%;margin:0;grid-column:auto}
   #inicio.home-screen>.home-dashboard{width:100%;grid-column:auto;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)}
@@ -839,7 +839,7 @@ dialog .chips.quick button:active{border-color:#8A9B82;background:#EDF1EA;color:
   #despensa,#lista,#despesas,#historico{width:100%;max-width:880px}
 }
 @media(min-width:761px) and (max-width:900px){
-  main{padding-right:26px;padding-left:26px}
+  
   #inicio.home-screen>.home-dashboard{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
   .home-screen .hero{padding:36px 34px}
 }
