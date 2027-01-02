@@ -2154,3 +2154,76 @@ body{
   #despensa .stock-filters button{transition:none}
 }
 
+
+
+/* INÍCIO — ACABAMENTO VISUAL DAS AÇÕES RÁPIDAS E INDICADORES */
+#inicio .home-h2{
+  letter-spacing:-.025em;
+}
+#inicio .home-alerts .home-alert{
+  transition:background .18s ease;
+}
+#inicio .home-alerts .home-alert:hover{
+  background:#F8F6F1;
+}
+#inicio .home-alerts .home-alert:focus-visible,
+#inicio .qa:focus-visible,
+#inicio .home-expense-card:focus-visible{
+  position:relative;
+  z-index:1;
+  outline:3px solid rgba(74,124,89,.3);
+  outline-offset:3px;
+}
+#inicio .qa{
+  min-height:108px;
+  transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease;
+}
+#inicio .qa>span{
+  display:grid;
+  place-items:center;
+  width:35px;
+  height:35px;
+  border-radius:12px;
+  background:#EDF1EA;
+  color:#526D55;
+  font-size:1.28rem;
+}
+#inicio .qa.qa-main>span{
+  background:rgba(255,255,255,.13);
+  color:#E8D9B9;
+}
+#inicio .qa strong{
+  max-width:15ch;
+  line-height:1.2;
+}
+#inicio .qa small{
+  line-height:1.4;
+}
+#inicio .home-expense-card{
+  border:1px solid var(--line);
+  transition:background .18s ease,border-color .18s ease;
+}
+#inicio .home-expense-card:hover{
+  border-color:#C9B894;
+  background:#F8F6F1;
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  #inicio .qa:hover{
+    transform:translateY(-2px);
+    border-color:#C9B894;
+    box-shadow:0 7px 18px rgba(38,61,49,.07);
+  }
+  #inicio .qa.qa-main:hover{
+    border-color:#3D5948;
+    background:#304A3A;
+  }
+}
+@media(max-width:600px){
+  #inicio .qa{min-height:104px;padding:13px}
+  #inicio .qa>span{width:33px;height:33px}
+}
+@media(prefers-reduced-motion:reduce){
+  #inicio .home-alerts .home-alert,
+  #inicio .qa,
+  #inicio .home-expense-card{transition:none}
+}
