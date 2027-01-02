@@ -3385,3 +3385,88 @@ dialog button[type="submit"]:active{
     padding-bottom:calc(150px + env(safe-area-inset-bottom));
   }
 }
+
+
+/* =========================================================
+   ACESSIBILIDADE — CONTRASTE, FOCO E MOVIMENTO
+   Reforço progressivo, sem alterar a estrutura ou a lógica.
+========================================================= */
+
+/* O foco mantém-se percetível em elementos interativos e controlos de formulário. */
+#app :where(button,a,[role="button"],input,select,textarea,summary):focus-visible,
+#login :where(button,a,[role="button"],input,select,textarea,summary):focus-visible{
+  outline:3px solid #8B7045;
+  outline-offset:3px;
+}
+#app :where(button,a,[role="button"],summary),
+#login :where(button,a,[role="button"],summary){
+  scroll-margin-block:100px;
+}
+#app :where(input,select,textarea),
+#login :where(input,select,textarea){
+  scroll-margin-block:24px;
+}
+
+/* Permite ampliar conteúdo sem cortar títulos ou mensagens. */
+#app :where(h1,h2,h3,p,small,strong,button,a,label){
+  overflow-wrap:anywhere;
+}
+#app :where(button,a){
+  -webkit-tap-highlight-color:transparent;
+}
+#app :where(button,a):focus-visible{
+  position:relative;
+  z-index:2;
+}
+
+/* Preferência de contraste elevado do sistema operativo. */
+@media (prefers-contrast:more){
+  :root{
+    --line:#B8B1A5;
+    --muted:#514E47;
+  }
+  #app :where(input,select,textarea),
+  #login :where(input,select,textarea){
+    border-width:2px;
+    border-color:#716B60;
+  }
+  #app :where(button,a):focus-visible,
+  #login :where(button,a):focus-visible{
+    outline-width:3px;
+    outline-color:#6D4D1F;
+  }
+}
+
+/* Cores e contornos nativos em modos de alto contraste/cores forçadas. */
+@media (forced-colors:active){
+  #app :where(button,a,input,select,textarea,summary):focus-visible,
+  #login :where(button,a,input,select,textarea,summary):focus-visible{
+    outline:2px solid Highlight;
+    outline-offset:3px;
+  }
+  #app :where(button,a,[role="button"]),
+  #login :where(button,a,[role="button"]){
+    forced-color-adjust:auto;
+  }
+  #app dialog,
+  #app .item,
+  #app .card,
+  #app .tile{
+    border:1px solid CanvasText;
+  }
+}
+
+/* Reduz animações também nos ecrãs e elementos decorativos adicionados depois. */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto!important}
+  #app .screen,
+  #app .hero,
+  #app .card,
+  #app .tile,
+  #app .item,
+  #app nav,
+  #app #fab{
+    animation:none!important;
+    transition:none!important;
+  }
+}
