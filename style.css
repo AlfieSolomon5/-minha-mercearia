@@ -2754,3 +2754,277 @@ body{
 @media(prefers-reduced-motion:reduce){
   #historico .history-list>.item{transition:none}
 }
+
+
+/* COMPARAÇÃO DE PREÇOS — PESQUISA E RESULTADOS */
+#promocoes .promotions-intro{
+  padding:4px 0 17px;
+  border-bottom:1px solid var(--line,#e6e0d5);
+}
+#promocoes .promotions-intro h1{
+  letter-spacing:-.045em;
+}
+#promocoes .promotions-search-form{
+  align-items:stretch;
+  gap:9px;
+  margin-top:17px;
+}
+#promocoes .promotions-search{
+  min-height:58px;
+  padding:0 16px;
+  border:1px solid #DED9CE;
+  border-radius:17px;
+  background:rgba(255,254,251,.9);
+  box-shadow:0 3px 12px rgba(37,54,43,.035);
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+#promocoes .promotions-search:focus-within{
+  border-color:#78917A;
+  box-shadow:0 0 0 3px rgba(91,124,94,.12);
+}
+#promocoes .promotions-search>span{
+  color:#8B806C;
+}
+#promocoes .promotions-search input{
+  font-size:.94rem;
+}
+#promocoes .promo-search-button{
+  min-height:58px;
+  padding:0 23px;
+  border-radius:16px;
+  background:var(--forest,#173f35);
+  box-shadow:0 5px 13px rgba(23,63,53,.13);
+  transition:transform .18s ease,background .18s ease;
+}
+#promocoes .promo-search-button:hover{
+  background:#245747;
+}
+#promocoes .promo-search-button:active{
+  transform:translateY(1px);
+}
+#promocoes .promotions-search-hint{
+  margin:1px 2px 13px;
+  color:#898478;
+  line-height:1.5;
+}
+#promocoes .promotions-filters{
+  display:flex;
+  flex-wrap:nowrap;
+  gap:8px;
+  overflow-x:auto;
+  padding:2px 1px 8px;
+  scrollbar-width:none;
+}
+#promocoes .promotions-filters::-webkit-scrollbar{display:none}
+#promocoes .promotions-filters button{
+  flex:0 0 auto;
+  min-height:39px;
+  padding:0 15px;
+  border:1px solid #E1DCD1;
+  border-radius:999px;
+  background:#F8F6F1;
+  color:#625F55;
+  font-size:.75rem;
+  font-weight:600;
+}
+#promocoes .promotions-filters button.on{
+  border-color:var(--forest,#173f35);
+  background:var(--forest,#173f35);
+  color:#fff;
+  box-shadow:0 3px 9px rgba(23,63,53,.13);
+}
+#promocoes .promotions-live{
+  gap:15px;
+  padding-top:6px;
+}
+#promocoes .promotions-section-heading{
+  padding-bottom:12px;
+  border-bottom:1px solid #E8E3D9;
+}
+#promocoes .promotions-section-heading h2{
+  letter-spacing:-.03em;
+}
+#promocoes .promotions-section-index{
+  padding:6px 9px;
+  border:1px solid #E4DED2;
+  border-radius:999px;
+  background:#F8F5EE;
+  color:#817763;
+  font-variant-numeric:tabular-nums;
+}
+#promocoes .promotions-sync-meta{
+  margin:0;
+  padding:10px 12px;
+  border-left:2px solid #C9B894;
+  border-radius:0 10px 10px 0;
+  background:rgba(246,243,235,.72);
+  color:#777165;
+  font-size:.72rem;
+  line-height:1.55;
+}
+#promocoes .promotions-products{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:13px;
+}
+#promocoes .promo-product{
+  min-width:0;
+  grid-template-columns:76px minmax(0,1fr);
+  align-items:start;
+  gap:12px;
+  padding:14px;
+  border:1px solid #E5E0D6;
+  border-radius:19px;
+  background:rgba(255,254,251,.86);
+  box-shadow:0 5px 17px rgba(39,53,43,.045);
+  transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+#promocoes .promo-product:hover{
+  border-color:#CFC8B9;
+  box-shadow:0 8px 22px rgba(39,53,43,.075);
+  transform:translateY(-1px);
+}
+#promocoes .promo-product-visual{
+  width:76px;
+  height:76px;
+  overflow:hidden;
+  border:1px solid #EEEAE2;
+  border-radius:14px;
+  background:#F8F6F1;
+}
+#promocoes .promo-product-copy{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  min-width:0;
+}
+#promocoes .promo-product-topline{
+  gap:6px;
+  margin-bottom:7px;
+}
+#promocoes .promo-product-store{
+  color:#81745D;
+  letter-spacing:.09em;
+}
+#promocoes .promo-product h3{
+  margin:0 0 7px;
+  color:#303B32;
+  font-size:.88rem;
+  line-height:1.38;
+  overflow-wrap:anywhere;
+}
+#promocoes .promo-product-prices{
+  gap:8px;
+  margin-bottom:2px;
+}
+#promocoes .promo-product-current{
+  color:var(--forest,#173f35);
+  font-size:1.25rem;
+  letter-spacing:-.035em;
+}
+#promocoes .promo-product-previous{
+  color:#989185;
+  font-size:.73rem;
+}
+#promocoes .promo-product-unit,
+#promocoes .promo-product-validity{
+  margin:4px 0 0;
+  color:#827D72;
+  font-size:.69rem;
+  line-height:1.45;
+}
+#promocoes .promo-product-discount{
+  padding:4px 7px;
+  border-radius:999px;
+  background:#F7ECE5;
+  color:#A65E43;
+  font-size:.65rem;
+  font-weight:700;
+}
+#promocoes .promo-product-best{
+  margin-left:0;
+  padding:4px 7px;
+  background:#EAF0E8;
+  color:#426B49;
+  font-size:.62rem;
+}
+#promocoes .promo-product-source{
+  display:inline-flex;
+  align-items:center;
+  min-height:34px;
+  margin-top:9px;
+  color:#687C63;
+  font-size:.7rem;
+  font-weight:700;
+  text-decoration:underline;
+  text-decoration-color:#C8D1C2;
+  text-underline-offset:3px;
+}
+#promocoes .promo-add-button{
+  min-height:38px;
+  margin-top:5px;
+  padding:0 12px;
+  border-color:#D7E0D3;
+  background:#EEF3EC;
+  color:#426B49;
+  font-size:.69rem;
+  transition:background .18s ease,border-color .18s ease;
+}
+#promocoes .promo-add-button:hover{
+  border-color:#B8C9B4;
+  background:#E4EDE1;
+}
+#promocoes .promotions-products>.empty{
+  grid-column:1/-1;
+  padding:25px 18px;
+  border:1px dashed #D9D2C5;
+  border-radius:17px;
+  background:rgba(255,254,251,.65);
+  color:#827D72;
+  font:italic .98rem/1.55 var(--serif);
+  text-align:center;
+}
+#promocoes .promo-more{
+  grid-column:1/-1;
+  margin:12px 3px 0;
+  padding-top:15px;
+  border-top:1px solid #E8E3D9;
+  color:#827B6E;
+}
+#promocoes .promotions-footer{
+  margin-top:7px;
+  padding:16px 17px;
+  border:1px solid #E7E1D5;
+  border-radius:17px;
+  background:rgba(247,245,239,.72);
+}
+#promocoes .promotions-footer strong{
+  color:#4C654D;
+  font-size:.8rem;
+}
+#promocoes .promotions-footer p{
+  margin-top:6px;
+  line-height:1.6;
+}
+#promocoes button:focus-visible,
+#promocoes a:focus-visible{
+  outline:3px solid rgba(174,145,91,.55);
+  outline-offset:3px;
+}
+@media(max-width:700px){
+  #promocoes .promotions-products{grid-template-columns:1fr}
+}
+@media(max-width:480px){
+  #promocoes .promotions-search-form{gap:7px}
+  #promocoes .promotions-search{min-height:53px;padding:0 12px}
+  #promocoes .promo-search-button{min-height:53px;padding:0 16px}
+  #promocoes .promo-product{grid-template-columns:66px minmax(0,1fr);gap:10px;padding:11px;border-radius:16px}
+  #promocoes .promo-product-visual{width:66px;height:66px}
+  #promocoes .promo-product-current{font-size:1.17rem}
+}
+@media(prefers-reduced-motion:reduce){
+  #promocoes .promotions-search,
+  #promocoes .promo-search-button,
+  #promocoes .promo-product,
+  #promocoes .promo-add-button{transition:none}
+  #promocoes .promo-product:hover{transform:none}
+}
