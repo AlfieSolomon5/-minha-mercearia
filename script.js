@@ -1323,6 +1323,50 @@ $('loginForm').onsubmit = async e => {
   else { document.activeElement?.blur(); enter(data.session); }
 };
 
+$('alertHistoryBtn').onclick = async () => {
+  $('accountDialog').close();
+  $('alertHistoryDialog').showModal();
+  await loadAlertHistory();
+};
+$('alertHistoryRefresh').onclick = loadAlertHistory;
+
+async function loadAlertHistory() {
+  const target = $('alertHistoryList');
+  const button = $('alertHistoryRefresh');
+  button.disabled = true;
+  button.textContent = 'A atualizar…';
+  target.replaceChildren(empty('A consultar o histórico…'));
+  try {
+    const {data,error} = await db.from('operational_alert_events')
+      .select('id,alert_key,event_type,title,body,occurred_at,metadata')
+      .order('occurred_at',{ascending:false})
+      .order('id',{ascending:false})
+      .limit(50);
+    if(error) throw error;
+    if(!data?.length) {
+      target.replaceChildren(empty('Ainda não existem alertas registados. Quando uma fonte de preços falhar ou recuperar, o registo aparecerá aqui.'));
+      return;
+    }
+    const labels = {detected:'Detetado',reminder:'Lembrete enviado',resolved:'Resolvido'};
+    const rows = data.map(item => {
+      const row = el('article',{className:'alert-history-row'});
+      const top = el('div',{className:'alert-history-top'});
+      const name = item.title || item.alert_key;
+      top.append(el('strong',{textContent:name}),el('span',{className:'alert-history-type '+item.event_type,textContent:labels[item.event_type]||'Registo'}));
+      const date = new Date(item.occurred_at);
+      const when = Number.isNaN(date.getTime()) ? 'Data indisponível' : date.toLocaleString('pt-PT',{dateStyle:'medium',timeStyle:'short'});
+      row.append(top,el('p',{textContent:item.body||''}),el('small',{textContent:when}));
+      return row;
+    });
+    target.replaceChildren(...rows);
+  } catch(error) {
+    target.replaceChildren(empty('Não foi possível carregar o histórico: '+(error.message||'erro de ligação')+'.'));
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Atualizar histórico';
+  }
+}
+
 $('statusBtn').onclick = async () => {
   $('statusDialog').showModal();
   await runDiagnostics();
