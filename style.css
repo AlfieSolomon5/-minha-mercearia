@@ -1894,3 +1894,70 @@ body{
     --eyebrow-size:.6rem;
   }
 }
+
+
+/* LEGIBILIDADE DAS LINHAS — PRODUTOS, COMPRAS, DESPESAS E MOVIMENTOS */
+.stock-list .item,
+.shopping-list .item,
+.expenses-list .item,
+.history-list .item{
+  box-sizing:border-box;
+}
+.stock-list .item .info,
+.shopping-list .item .info,
+.expenses-list .item .info,
+.history-list .item .info{
+  gap:5px;
+}
+.stock-list .item .info strong,
+.shopping-list .item .info strong,
+.expenses-list .item .info strong,
+.history-list .item .info strong{
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+.stock-list .item .info small,
+.shopping-list .item .info small,
+.expenses-list .item .info small,
+.history-list .item .info small{
+  font-size:.76rem;
+  line-height:1.5;
+  color:#77736A;
+}
+.stock-list .item,
+.shopping-list .item,
+.expenses-list .item,
+.history-list .item{
+  padding-top:14px;
+  padding-bottom:14px;
+}
+.stock-list .item .qty,
+.shopping-list .item>span,
+.expenses-list .item>strong,
+.history-list .item>span{
+  font-variant-numeric:tabular-nums;
+}
+.expenses-list .item>strong{
+  font-size:.92rem;
+}
+.history-list .item>span{
+  line-height:1.25;
+}
+.shopping-list .item.done .info small{
+  color:#89857C;
+}
+@media(max-width:600px){
+  .stock-list .item .info small,
+  .shopping-list .item .info small,
+  .expenses-list .item .info small,
+  .history-list .item .info small{
+    font-size:.74rem;
+  }
+  .stock-list .item,
+  .shopping-list .item,
+  .expenses-list .item,
+  .history-list .item{
+    padding-top:13px;
+    padding-bottom:13px;
+  }
+}
