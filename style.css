@@ -3028,3 +3028,143 @@ body{
   #promocoes .promo-add-button{transition:none}
   #promocoes .promo-product:hover{transform:none}
 }
+
+
+/* SISTEMA VISUAL COMUM — BOTÕES, ÍCONES, JANELAS E ESTADOS */
+:root{
+  --ui-border:#E3DED4;
+  --ui-surface:#FCFBF8;
+  --ui-muted:#817B70;
+  --ui-focus:rgba(174,145,91,.58);
+}
+button,a,[role="button"],summary{
+  -webkit-tap-highlight-color:transparent;
+}
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible{
+  outline:3px solid var(--ui-focus);
+  outline-offset:3px;
+}
+button:disabled,
+[aria-disabled="true"]{
+  opacity:.52;
+  cursor:not-allowed;
+  filter:saturate(.65);
+}
+button:not(:disabled){
+  touch-action:manipulation;
+}
+button svg,
+a svg{
+  flex:0 0 auto;
+}
+button .nav-icon,
+button .account-action-icon{
+  line-height:1;
+}
+#app button:not(:disabled):active{
+  -webkit-tap-highlight-color:transparent;
+}
+dialog{
+  border:1px solid rgba(201,190,170,.55);
+  background:var(--ui-surface);
+  color:var(--ink,#292D27);
+  box-shadow:0 24px 80px rgba(24,35,27,.22);
+}
+dialog::backdrop{
+  background:rgba(25,34,28,.54);
+  backdrop-filter:blur(4px);
+}
+dialog form{
+  color:var(--ink,#292D27);
+}
+dialog .close{
+  display:inline-grid;
+  place-items:center;
+  transition:background .18s ease,color .18s ease,transform .18s ease;
+}
+dialog .close:hover{
+  background:#E8E4DA;
+  color:#344B3B;
+}
+dialog .close:focus-visible{
+  outline:3px solid var(--ui-focus);
+  outline-offset:2px;
+}
+dialog .btn,
+dialog button[type="submit"]{
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+dialog .btn:active,
+dialog button[type="submit"]:active{
+  transform:translateY(1px);
+}
+#toast{
+  z-index:100;
+  max-width:min(500px,calc(100% - 28px));
+  padding:13px 17px;
+  border:1px solid rgba(201,184,148,.38);
+  border-radius:15px;
+  background:#263D31;
+  color:#FCFBF9;
+  box-shadow:0 14px 36px rgba(20,29,22,.24);
+  font-size:.84rem;
+  font-weight:550;
+  line-height:1.5;
+}
+.empty{
+  color:#817B70;
+  line-height:1.55;
+}
+[role="status"]:not(#toast){
+  line-height:1.5;
+}
+[aria-busy="true"]{
+  cursor:progress;
+}
+.app-alerts,
+.home-alerts{
+  min-width:0;
+}
+.app-alerts button,
+.home-alerts button{
+  -webkit-tap-highlight-color:transparent;
+}
+.account-dialog{
+  border-color:#DED8CB;
+  background:#FCFBF8;
+}
+.account-dialog .account-action{
+  transition:background .18s ease,border-color .18s ease;
+}
+.account-dialog .account-action:hover{
+  border-color:#D7D1C4;
+  background:#F5F2EB;
+}
+@media(max-width:600px){
+  dialog{
+    max-width:calc(100vw - 20px);
+  }
+  #toast{
+    bottom:calc(100px + env(safe-area-inset-bottom));
+    padding:12px 15px;
+    font-size:.81rem;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  dialog .close,
+  dialog .btn,
+  dialog button[type="submit"],
+  .account-dialog .account-action{
+    transition:none!important;
+  }
+  dialog .btn:active,
+  dialog button[type="submit"]:active{
+    transform:none;
+  }
+}
