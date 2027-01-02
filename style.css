@@ -1843,3 +1843,54 @@ body{
 .alert-history-type.reminder{background:#edf0e9;color:#526b52}
 .alert-history-type.resolved{background:#e8efe8;color:#3f704b}
 #alertHistoryDialog .btn{width:100%;min-height:48px;border-radius:13px}
+
+
+/* HIERARQUIA EDITORIAL — TÍTULOS E SUBTÍTULOS DAS SECÇÕES */
+:root{
+  --heading-section-size:1.45rem;
+  --heading-section-line:1.12;
+  --eyebrow-size:.63rem;
+  --eyebrow-tracking:.14em;
+}
+.section-kicker,
+.home-eyebrow,
+.shopping-overline,
+.expenses-overline,
+.history-overline,
+.promotions-overline{
+  font-size:var(--eyebrow-size);
+  line-height:1.45;
+  letter-spacing:var(--eyebrow-tracking);
+}
+.stock-list-heading,
+.shopping-list-heading,
+.expenses-section-heading,
+.history-ledger-heading,
+.promotions-section-heading{
+  min-width:0;
+}
+.stock-list-heading span:first-child,
+.shopping-list-heading h2,
+.expenses-section-heading h2,
+.history-ledger-heading h2,
+.promotions-section-heading h2{
+  font-size:var(--heading-section-size);
+  line-height:var(--heading-section-line);
+  font-weight:500;
+  letter-spacing:-.025em;
+}
+.stock-list-heading span:first-child{
+  font-family:var(--serif);
+}
+.shopping-list-heading h2,
+.expenses-section-heading h2,
+.history-ledger-heading h2,
+.promotions-section-heading h2{
+  font-family:var(--serif);
+}
+@media(max-width:600px){
+  :root{
+    --heading-section-size:1.34rem;
+    --eyebrow-size:.6rem;
+  }
+}
