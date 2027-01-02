@@ -1961,3 +1961,84 @@ body{
     padding-bottom:13px;
   }
 }
+
+/* FORMULÁRIOS — CAMPOS AGRUPADOS E MELHOR LEITURA */
+#productForm{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start;
+  gap:16px 14px;
+}
+#productForm>.between,
+#productForm>#scanBtn,
+#productForm>#pCode,
+#productForm>label:first-of-type,
+#productForm>#pMore,
+#productForm>.btn,
+#productForm>#pEmpty,
+#productForm>#pDelete{
+  grid-column:1 / -1;
+  width:100%;
+}
+#productForm>label:nth-of-type(2),
+#productForm>label:nth-of-type(3){
+  min-width:0;
+}
+#productForm>#pMore{min-width:0}
+#productForm>#scanBtn{
+  min-height:46px;
+  border:1px solid rgba(38,61,49,.16);
+  background:#F0EEE8;
+  color:#344B3B;
+}
+#productForm>#pCode{
+  padding:10px 12px;
+  border:1px dashed #D8CFBD;
+  border-radius:12px;
+  background:#F7F5F0;
+  overflow-wrap:anywhere;
+}
+#expenseForm{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start;
+  gap:16px 14px;
+}
+#expenseForm>.between,
+#expenseForm>label:first-of-type,
+#expenseForm>label:last-of-type,
+#expenseForm>.btn{
+  grid-column:1 / -1;
+  width:100%;
+}
+#expenseForm>label{min-width:0}
+#buyForm>label{margin-top:3px}
+#buyForm>.btn{width:100%}
+#productForm input,
+#productForm select,
+#expenseForm input,
+#expenseForm select,
+#buyForm input{
+  box-sizing:border-box;
+  width:100%;
+}
+#productForm input:focus-visible,
+#productForm select:focus-visible,
+#expenseForm input:focus-visible,
+#expenseForm select:focus-visible,
+#buyForm input:focus-visible{
+  outline:3px solid rgba(74,124,89,.18);
+  outline-offset:1px;
+}
+@media(max-width:480px){
+  #productForm,
+  #expenseForm{
+    grid-template-columns:minmax(0,1fr);
+    gap:15px;
+  }
+  #productForm>label,
+  #expenseForm>label{
+    grid-column:1 / -1;
+  }
+}
+
