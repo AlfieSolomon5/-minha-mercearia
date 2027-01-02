@@ -2345,3 +2345,95 @@ body{
     transition:none;
   }
 }
+
+
+/* DESPENSA — ALINHAMENTO E LEGIBILIDADE DAS LINHAS */
+#despensa .stock-list>.item{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 42px 42px 42px;
+  align-items:center;
+  gap:9px;
+  padding:13px 5px;
+}
+#despensa .stock-list>.item .info{
+  min-width:0;
+  width:100%;
+  min-height:48px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:5px;
+  padding:5px 8px;
+}
+#despensa .stock-list>.item .info strong{
+  font-size:1.04rem;
+  line-height:1.25;
+}
+#despensa .stock-list>.item .info small{
+  color:#77736A;
+  font-size:.74rem;
+  line-height:1.45;
+}
+#despensa .stock-list>.item .info .tag{
+  display:inline-flex;
+  align-items:center;
+  width:max-content;
+  max-width:100%;
+  margin-top:2px;
+  padding:3px 8px;
+  border-radius:999px;
+  background:#F4E9DD;
+  color:#9B573A;
+  font-size:.68rem;
+  font-weight:700;
+  line-height:1.35;
+}
+#despensa .stock-list>.item .qty{
+  min-width:42px;
+  min-height:36px;
+  padding:0 5px;
+  border-color:#E3DED3;
+  background:#F2F0E9;
+  color:#263D31;
+  font-size:.9rem;
+  font-weight:700;
+}
+#despensa .stock-list>.item .round{
+  width:42px;
+  height:42px;
+  min-height:44px;
+  border-radius:14px;
+}
+#despensa .stock-list>.item .round.fill{
+  background:#263D31;
+  box-shadow:0 3px 9px rgba(38,61,49,.14);
+}
+@media(max-width:600px){
+  #despensa .stock-list>.item{
+    grid-template-columns:minmax(0,1fr) 38px 38px 38px;
+    gap:6px;
+    padding:12px 0;
+  }
+  #despensa .stock-list>.item .info{
+    padding:4px 5px;
+  }
+  #despensa .stock-list>.item .info strong{
+    font-size:.96rem;
+  }
+  #despensa .stock-list>.item .info small{
+    font-size:.69rem;
+  }
+  #despensa .stock-list>.item .qty{
+    min-width:36px;
+    min-height:34px;
+    font-size:.82rem;
+  }
+  #despensa .stock-list>.item .round{
+    width:38px;
+    min-height:44px;
+    border-radius:13px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #despensa .stock-list>.item .round{transition:none}
+}
